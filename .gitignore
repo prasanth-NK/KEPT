@@ -1,0 +1,25 @@
+node_modules/
+.next/
+out/
+build/
+
+# local database and generated test certificates
+.data/
+.certs/
+/tmp/
+
+# copies of the live database, made by scripts/backup-volume.sh
+backups/
+
+.env
+.env.local
+.env*.local
+
+*.log
+.DS_Store
+next-env.d.ts
+tsconfig.tsbuildinfo
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/
+/.amplify/

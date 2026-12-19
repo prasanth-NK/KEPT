@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.data
+.certs
+.env
+.env.local
+.env*.local
+*.log
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+shots
+docs
+*.png

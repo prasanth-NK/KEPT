@@ -1,0 +1,699 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Design tokens, from the supplied tokens.css.
+
+   The colour roles, type scale, spacing, radii, shadows and motion are the
+   design system. The app's older names (ink, panel, paper, lime, bottle and
+   so on) stay as aliases below. Every page picks up the new palette from this
+   one file, so no screen keeps a raw colour of its own.
+--------------------------------------------------------------------------- */
+:root {
+  /* Colour roles: warm cream paper, soft ink, fresh grass and pop accents. */
+  --ds-bg: #f5f1e4;
+  --ds-surface: #ffffff;
+  --ds-surface-sunken: #e0dbce;
+  --ds-border: #d5d5d4;
+  --ds-border-input: #80827f;
+  --ds-text: #2c2e2a;
+  --ds-text-muted: #66685f;
+  --ds-accent: #8ed462;
+  --ds-accent-hover: #7ac74e;
+  --ds-on-accent: #2c2e2a;
+  --ds-focus-ring: #2c2e2a;
+  --ds-sky: #2ba0ff;
+  --ds-coral: #ff705d;
+  --ds-sunshine: #f5e211;
+  --ds-danger: #b42318;
+  --ds-danger-bg: #fbe9e6;
+  --ds-success: #1f6b3c;
+  --ds-success-bg: #e5f4e8;
+  --ds-warning: #7a4a00;
+  --ds-warning-bg: #fff0c9;
+
+  /* Type */
+  --ds-font-ui: var(--font-inter), Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --ds-font-display: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  --ds-font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo,
+    monospace;
+
+  --ds-text-xs: 12px;
+  --ds-leading-xs: 16px;
+  --ds-weight-xs: 500;
+  --ds-text-sm: 14px;
+  --ds-leading-sm: 20px;
+  --ds-weight-sm: 400;
+  --ds-text-base: 16px;
+  --ds-leading-base: 24px;
+  --ds-weight-base: 400;
+  --ds-text-lg: 20px;
+  --ds-leading-lg: 28px;
+  --ds-weight-lg: 600;
+  --ds-text-xl: 28px;
+  --ds-leading-xl: 34px;
+  --ds-weight-xl: 700;
+  --ds-text-2xl: 40px;
+  --ds-leading-2xl: 44px;
+  --ds-weight-2xl: 700;
+
+  /* Space, radii and shadow */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-12: 48px;
+  --ds-space-16: 64px;
+
+  --ds-radius-sm: 10px;
+  --ds-radius-md: 10px;
+  --ds-radius-lg: 24px;
+  --ds-radius-full: 50px;
+
+  --ds-shadow-sm: none;
+  --ds-shadow-md: none;
+  --ds-shadow-pass: none;
+
+  /* Motion and layout */
+  --ds-motion-fast: 120ms;
+  --ds-motion-base: 200ms;
+  --ds-motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ds-content: 1120px;
+  --ds-touch: 44px;
+}
+
+@theme inline {
+  /* The semantic roles. New work uses these names. */
+  --color-bg: var(--ds-bg);
+  --color-surface: var(--ds-surface);
+  --color-surface-sunken: var(--ds-surface-sunken);
+  --color-border: var(--ds-border);
+  --color-border-input: var(--ds-border-input);
+  --color-text: var(--ds-text);
+  --color-text-muted: var(--ds-text-muted);
+  --color-accent: var(--ds-accent);
+  --color-accent-hover: var(--ds-accent-hover);
+  --color-on-accent: var(--ds-on-accent);
+  --color-focus-ring: var(--ds-focus-ring);
+  --color-danger: var(--ds-danger);
+  --color-danger-bg: var(--ds-danger-bg);
+  --color-success: var(--ds-success);
+  --color-success-bg: var(--ds-success-bg);
+  --color-warning: var(--ds-warning);
+  --color-warning-bg: var(--ds-warning-bg);
+  --color-sandstone: var(--ds-surface-sunken);
+  --color-sky: var(--ds-sky);
+  --color-coral: var(--ds-coral);
+  --color-sunshine: var(--ds-sunshine);
+
+  /* The app's existing names, now pointed at the roles. */
+  --color-ink: var(--ds-bg);
+  --color-panel: var(--ds-surface);
+  --color-line: var(--ds-border);
+  --color-paper: var(--ds-text);
+  --color-muted: var(--ds-text-muted);
+  --color-lime: var(--ds-accent);
+  --color-wall: var(--ds-bg);
+  --color-sheet: var(--ds-surface);
+  --color-shopink: var(--ds-text);
+  --color-quiet: var(--ds-text-muted);
+  --color-bottle: var(--ds-text);
+  --color-bottledeep: #000000;
+  --color-mint: var(--ds-surface-sunken);
+  --color-stamp: var(--ds-danger);
+
+  --font-sans: var(--ds-font-ui);
+  --font-display: var(--ds-font-display);
+  --font-body: var(--ds-font-ui);
+  --font-mono: var(--ds-font-mono);
+
+  --text-xs: var(--ds-text-xs);
+  --text-xs--line-height: var(--ds-leading-xs);
+  --text-xs--font-weight: var(--ds-weight-xs);
+  --text-sm: var(--ds-text-sm);
+  --text-sm--line-height: var(--ds-leading-sm);
+  --text-sm--font-weight: var(--ds-weight-sm);
+  --text-base: var(--ds-text-base);
+  --text-base--line-height: var(--ds-leading-base);
+  --text-base--font-weight: var(--ds-weight-base);
+  --text-lg: var(--ds-text-lg);
+  --text-lg--line-height: var(--ds-leading-lg);
+  --text-lg--font-weight: var(--ds-weight-lg);
+  --text-xl: var(--ds-text-xl);
+  --text-xl--line-height: var(--ds-leading-xl);
+  --text-xl--font-weight: var(--ds-weight-xl);
+  --text-2xl: var(--ds-text-2xl);
+  --text-2xl--line-height: var(--ds-leading-2xl);
+  --text-2xl--font-weight: var(--ds-weight-2xl);
+
+  --radius-sm: var(--ds-radius-sm);
+  --radius-md: var(--ds-radius-md);
+  --radius-lg: var(--ds-radius-lg);
+  --radius-xl: 16px;
+  --radius-2xl: 50px;
+  --radius-3xl: 50px;
+  --radius-full: var(--ds-radius-full);
+
+  --shadow-sm: var(--ds-shadow-sm);
+  --shadow-md: var(--ds-shadow-md);
+  --shadow-pass: var(--ds-shadow-pass);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--ds-bg);
+    color: var(--ds-text);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-base);
+    line-height: var(--ds-leading-base);
+    font-weight: var(--ds-weight-base);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--ds-font-display);
+    letter-spacing: -0.045em;
+    font-weight: 500;
+  }
+
+  /* Fields: the design system's 10px corner and stone edge. Older forms used
+     a hairline and a 16px corner; these rules keep every field consistent. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    border-radius: var(--ds-radius-sm);
+  }
+
+  input[class*="border-line"]:not(:focus),
+  select[class*="border-line"]:not(:focus),
+  textarea[class*="border-line"]:not(:focus) {
+    border-color: var(--ds-border-input);
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    border-color: var(--ds-text);
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--ds-accent);
+  color: var(--ds-text);
+  }
+}
+
+/* On phones the counter tabs scroll sideways; fade the cut edges. */
+@media (max-width: 767px) {
+  .counter-nav {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 16px,
+      #000 calc(100% - 16px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 16px,
+      #000 calc(100% - 16px),
+      transparent 100%
+    );
+  }
+}
+
+/* A cut corner, like a card torn from a sheet of card stock. */
+.pass-cut {
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+
+/* Glass chrome: content scrolls under it instead of being pushed down. */
+.material {
+  background: color-mix(in srgb, var(--ds-bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 22px 44px -36px rgba(27, 27, 24, 0.35);
+  transition:
+    background-color var(--ds-motion-base) var(--ds-motion-ease),
+    box-shadow var(--ds-motion-base) var(--ds-motion-ease);
+}
+
+/* Press feedback lands on pointer-down, not on release. */
+.press {
+  transition:
+    transform 140ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .press:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.press:active {
+  transform: translateY(0) scale(0.975);
+}
+
+/* One orchestrated entrance for the hero, then the page stays still. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.rise {
+  animation: rise 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.settle {
+  animation: settle 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.rise-1 {
+  animation-delay: 40ms;
+}
+.rise-2 {
+  animation-delay: 110ms;
+}
+.rise-3 {
+  animation-delay: 180ms;
+}
+.rise-4 {
+  animation-delay: 250ms;
+}
+.settle-1 {
+  animation-delay: 220ms;
+}
+
+/* The home story: each block rises a little as it enters the screen.
+   The motion follows the scroll, so there is no script and no scroll
+   listener. Browsers without scroll timelines show the blocks in place. */
+@keyframes story-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .story-in {
+      animation: story-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 12%;
+    }
+  }
+}
+
+/* A card lifts 3px when the pointer is over it. The entrance above moves
+   the `translate` property, so the lift stays free to use `transform`. */
+.story-card {
+  transition:
+    transform var(--ds-motion-base) var(--ds-motion-ease),
+    border-color var(--ds-motion-base) var(--ds-motion-ease);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .story-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--ds-text) 38%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .settle,
+  .story-in,
+  .animate-spin {
+    animation: none !important;
+  }
+
+  .press,
+  .press:hover,
+  .press:active,
+  .story-card,
+  .story-card:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .material {
+    background: var(--ds-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  /* A printed page has no scroll, so the reveal must not hold content back. */
+  .story-in {
+    animation: none !important;
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  body {
+    background: #ffffff;
+  }
+
+  .poster,
+  .tent,
+  .story {
+    border: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  @page {
+    margin: 12mm;
+  }
+}
+
+/* Focus is never invisible. Unlayered, so a utility cannot remove it. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Text fields sit at 48px with a 10px radius. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not(
+    [type="range"]
+  ),
+select,
+textarea {
+  min-height: 48px;
+  border: 1px solid var(--ds-border-input);
+  border-radius: var(--ds-radius-md);
+  background-color: var(--ds-surface);
+  color: var(--ds-text);
+}
+
+/* Submit buttons are pill buttons, like the marketing controls. Layered as a
+   default, so explicit utility sizes (such as the till's 56px submit) win. */
+@layer base {
+  button[type="submit"] {
+    min-height: 44px;
+    border-radius: var(--ds-radius-full);
+  }
+}
+
+/* The counter till is dark, so its focus ring flips to lime. The field colours
+   live on the input utilities in CounterPanel. */
+.counter-till button:focus-visible,
+.counter-till .till-field:focus-visible {
+  outline: 2px solid #8ed462;
+  outline-offset: 2px;
+}
+
+.counter-card:focus-visible {
+  outline: none;
+}
+
+/* Counter motion: a scan sweep and a small press when a new card lands. */
+@keyframes counter-scan {
+  0% {
+    transform: translateY(-74px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(74px);
+    opacity: 0;
+  }
+}
+
+@keyframes counter-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(0.985);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.counter-scan-line {
+  animation: counter-scan 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.counter-pop {
+  animation: counter-pop 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Editorial specimen grid & tactile card hover refinements */
+.specimen-grid {
+  background-image:
+    linear-gradient(to right, rgba(44, 46, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(44, 46, 42, 0.055) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.editorial-card {
+  transition:
+    transform var(--ds-motion-base) var(--ds-motion-ease),
+    border-color var(--ds-motion-base) var(--ds-motion-ease),
+    box-shadow var(--ds-motion-base) var(--ds-motion-ease);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .editorial-card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--ds-text) 32%, transparent);
+    box-shadow: 0 24px 48px -28px rgba(20, 20, 16, 0.16);
+  }
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.marquee-wrap:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Genjutsu kinetic motion-graphics primitives */
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes radar-ring {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes notify-drop {
+  0%,
+  12% {
+    transform: translate3d(0, -14px, 0) scale(0.95);
+    opacity: 0;
+  }
+  20%,
+  82% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: translate3d(0, -8px, 0) scale(0.97);
+    opacity: 0;
+  }
+}
+
+@keyframes dash-travel {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes shine-sweep {
+  0%,
+  18% {
+    transform: translate3d(-130%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  38% {
+    opacity: 0.45;
+  }
+  58%,
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes stamp-ring {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bar-breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.86);
+  }
+}
+
+.anim-float-slow {
+  animation: float-slow 5.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.anim-radar-ring {
+  animation: radar-ring 3s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.anim-radar-ring-delay {
+  animation: radar-ring 3s cubic-bezier(0.16, 1, 0.3, 1) 1.5s infinite;
+}
+
+.anim-notify-drop {
+  animation: notify-drop 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.anim-dash-travel {
+  animation: dash-travel 1.8s linear infinite;
+}
+
+.anim-shine-sweep {
+  animation: shine-sweep 5.4s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+}
+
+.anim-stamp-ring {
+  animation: stamp-ring 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-cursor-blink {
+  animation: cursor-blink 1.05s steps(1, end) infinite;
+}
+
+.anim-bar-breathe {
+  transform-origin: bottom center;
+  animation: bar-breathe 3.8s ease-in-out infinite;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .group:hover .hover-spin-wheel {
+    transform: rotate(78deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .counter-scan-line,
+  .counter-pop,
+  .marquee-track,
+  .anim-float-slow,
+  .anim-radar-ring,
+  .anim-radar-ring-delay,
+  .anim-notify-drop,
+  .anim-dash-travel,
+  .anim-shine-sweep,
+  .anim-stamp-ring,
+  .anim-cursor-blink,
+  .anim-bar-breathe {
+    animation: none !important;
+  }
+
+  .editorial-card,
+  .editorial-card:hover,
+  .group:hover .hover-spin-wheel {
+    transform: none !important;
+    transition: none !important;
+  }
+}

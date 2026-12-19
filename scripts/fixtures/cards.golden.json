@@ -1,0 +1,198 @@
+{
+  "stamp": {
+    "pass": {
+      "description": "Marlow Coffee stamp card",
+      "storeCard": {
+        "headerFields": [
+          {
+            "key": "toGo",
+            "label": "TO GO",
+            "value": "5 to go"
+          }
+        ],
+        "primaryFields": [
+          {
+            "key": "stamps",
+            "label": "STAMPS",
+            "value": "3 of 8",
+            "changeMessage": "Thanks for coming in · %@"
+          }
+        ],
+        "secondaryFields": [
+          {
+            "key": "reward",
+            "label": "REWARD",
+            "value": "A free flat white"
+          }
+        ],
+        "auxiliaryFields": [
+          {
+            "key": "member",
+            "label": "MEMBER",
+            "value": "Ana R."
+          },
+          {
+            "key": "code",
+            "label": "CODE",
+            "value": "K4M8TA"
+          }
+        ],
+        "backFields": [
+          {
+            "key": "back-how",
+            "label": "How it works",
+            "value": "Show this card at the counter. One stamp for each visit. 8 stamps get you a free flat white."
+          },
+          {
+            "key": "back-ready",
+            "label": "This visit",
+            "value": "5 more visits to go."
+          },
+          {
+            "key": "back-shop",
+            "label": "Shop",
+            "value": "Marlow Coffee"
+          },
+          {
+            "key": "back-help",
+            "label": "Help",
+            "value": "Something wrong with this card? Write to hello@keptcards.com."
+          },
+          {
+            "key": "back-code",
+            "label": "Your live code",
+            "value": "Open this page at the counter. The number changes every 20 seconds. {{base}}/card/{{serial}}/{{token}}"
+          },
+          {
+            "key": "back-delete",
+            "label": "Leave this card",
+            "value": "You can delete this card at any time. Tap the card menu in Wallet, then Delete."
+          }
+        ]
+      }
+    },
+    "face": {
+      "kind": "stamps",
+      "label": "Stamps",
+      "headline": "Your stamps",
+      "value": "3",
+      "target": "of 8",
+      "unit": "stamps",
+      "reward": "A free flat white",
+      "toGo": "5 to go",
+      "ready": false,
+      "status": "Collecting",
+      "actionLabel": "Add a stamp",
+      "details": "",
+      "endsMs": 0,
+      "earned": 3,
+      "total": 8,
+      "used": false,
+      "dots": true,
+      "coupon": false
+    }
+  },
+  "coupon": {
+    "pass": {
+      "description": "Hearth Loaf coupon card",
+      "storeCard": {
+        "headerFields": [
+          {
+            "key": "coupon-status",
+            "label": "COUPON",
+            "value": "Ready"
+          }
+        ],
+        "primaryFields": [
+          {
+            "key": "coupon",
+            "label": "OFFER",
+            "value": "Ready",
+            "changeMessage": "Your coupon is ready. Show this card at the counter. · %@"
+          }
+        ],
+        "secondaryFields": [
+          {
+            "key": "reward",
+            "label": "OFFER",
+            "value": "20% off your first loaf"
+          },
+          {
+            "key": "valid",
+            "label": "VALID UNTIL",
+            "value": "{{date}}"
+          }
+        ],
+        "auxiliaryFields": [
+          {
+            "key": "member",
+            "label": "MEMBER",
+            "value": "Golden Guest"
+          },
+          {
+            "key": "code",
+            "label": "CODE",
+            "value": "{{code}}"
+          }
+        ],
+        "backFields": [
+          {
+            "key": "back-how",
+            "label": "How it works",
+            "value": "Show this card at the counter. The coupon works once."
+          },
+          {
+            "key": "back-ready",
+            "label": "This coupon",
+            "value": "Ready to use. Valid until {{date}}."
+          },
+          {
+            "key": "back-details",
+            "label": "Coupon details",
+            "value": "Show this card at the counter. One use. Valid 30 days from the day you join."
+          },
+          {
+            "key": "back-shop",
+            "label": "Shop",
+            "value": "Hearth Loaf"
+          },
+          {
+            "key": "back-help",
+            "label": "Help",
+            "value": "Something wrong with this coupon? Write to hello@keptcards.com."
+          },
+          {
+            "key": "back-code",
+            "label": "Your live code",
+            "value": "Open this page at the counter. The coupon works once. {{base}}/card/{{serial}}/{{token}}"
+          },
+          {
+            "key": "back-delete",
+            "label": "Leave this card",
+            "value": "You can delete this card at any time. Tap the card menu in Wallet, then Delete."
+          }
+        ]
+      }
+    },
+    "face": {
+      "kind": "coupon",
+      "label": "Coupon",
+      "headline": "Your coupon",
+      "value": "Ready",
+      "target": "",
+      "unit": "",
+      "reward": "20% off your first loaf",
+      "toGo": "One use only",
+      "ready": true,
+      "status": "Ready",
+      "actionLabel": "Use this coupon",
+      "details": "Show this card at the counter. One use. Valid 30 days from the day you join.",
+      "endsMs": 0,
+      "earned": 0,
+      "total": 1,
+      "used": false,
+      "dots": false,
+      "coupon": true
+    }
+  }
+}
