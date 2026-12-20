@@ -25,7 +25,7 @@ const nextConfig: NextConfig = {
   // PGlite is a WASM Postgres. Keep it outside the bundler so it loads its
   // own files at runtime. This is the fix for the "cannot find wasm" class of
   // errors on Next server runtimes.
-  serverExternalPackages: ["@electric-sql/pglite"],
+  serverExternalPackages: ["@electric-sql/pglite", "pg", "@aws-amplifygen3/db-js"],
   experimental: {
     serverActions: {
       allowedOrigins: origins,

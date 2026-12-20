@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { PGlite } from "@electric-sql/pglite";
+import { createDatabaseConnector } from "@aws-amplifygen3/db-js";
+import { Pool } from "pg";
 
 /**
  * One embedded Postgres for the app. It speaks real Postgres SQL, so the same
@@ -452,10 +453,77 @@ export type Queryable = {
   query: <T>(sql: string, params?: unknown[]) => Promise<{ rows: T[] }>;
 };
 
-type Holder = { promise: Promise<PGlite> };
+/** Shared database handle supporting queries and explicit transactions across Postgres and PGlite. */
+export type Database = Queryable & {
+  transaction: <T>(fn: (tx: Queryable) => Promise<T>) => Promise<T>;
+};
+
+type Holder = { promise: Promise<Database> };
 const holder = globalThis as unknown as { __keptDb?: Holder };
 
-async function open(): Promise<PGlite> {
+function isLoopbackUrl(raw: string | undefined): boolean {
+  if (!raw) return false;
+  try {
+    const { hostname } = new URL(raw);
+    return (
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === "::1" ||
+      hostname === "0.0.0.0" ||
+      hostname.endsWith(".localhost")
+    );
+  } catch {
+    return false;
+  }
+}
+
+function useAmplifyPostgres(): boolean {
+  return Boolean(
+    process.env.AMPLIFY_BACKEND_BRANCH_ARN?.trim() ||
+      process.env.AMPLIFY_DATABASE_HOST?.trim() ||
+      isLoopbackUrl(process.env.AMPLIFY_BACKEND_URL?.trim()),
+  );
+}
+
+function wrapPgPool(pool: Pool): Database {
+  return {
+    query: <T>(sql: string, params?: unknown[]) =>
+      pool.query(sql, params) as unknown as Promise<{ rows: T[] }>,
+    transaction: async <T>(fn: (tx: Queryable) => Promise<T>) => {
+      const client = await pool.connect();
+      try {
+        await client.query("begin");
+        const result = await fn({
+          query: <R>(sql: string, params?: unknown[]) =>
+            client.query(sql, params) as unknown as Promise<{ rows: R[] }>,
+        });
+        await client.query("commit");
+        return result;
+      } catch (error) {
+        await client.query("rollback").catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+  };
+}
+
+async function open(): Promise<Database> {
+  if (useAmplifyPostgres()) {
+    const connector = createDatabaseConnector();
+    const pool = new Pool(await connector.pgConfig());
+    await pool.query("select 1");
+    return wrapPgPool(pool);
+  }
+
+  if (process.env.DATABASE_URL?.trim()) {
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL.trim() });
+    await pool.query(SCHEMA);
+    return wrapPgPool(pool);
+  }
+
+  const { PGlite } = await import("@electric-sql/pglite");
   const dir = path.resolve(process.env.DATABASE_DIR || "./.data/pg");
   // The database holds password hashes and member data. Keep the folder
   // private. PGlite creates the last folder, not the parents.
@@ -464,10 +532,10 @@ async function open(): Promise<PGlite> {
   const client = new PGlite(dir);
   await client.waitReady;
   await client.exec(SCHEMA);
-  return client;
+  return client as unknown as Database;
 }
 
-export function db(): Promise<PGlite> {
+export function db(): Promise<Database> {
   if (!holder.__keptDb) {
     holder.__keptDb = {
       promise: open().catch((error) => {
