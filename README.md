@@ -9,8 +9,24 @@ allowance, a camera scanner with undo, customer cards with a QR and a delete
 button, poster PDFs, and a dashboard for returning customers. The wallet pass
 stays at the centre: one pass, signed and updated in place.
 
-See [ROADMAP.md](ROADMAP.md) for how every feature on the reference site maps to
-a phase.
+See [docs/README.md](docs/README.md) for the full documentation index, [docs/project-structure.md](docs/project-structure.md) for the folder map, [docs/amplify-deployment.md](docs/amplify-deployment.md) for the AWS Amplify Gen 3 Postgres deployment workflow, and [ROADMAP.md](ROADMAP.md) for how every feature maps to a phase.
+
+---
+
+## Folder Structure
+
+```text
+KEPT/
+├── amplify.jsonc      # AWS Amplify Gen 3 hosting + backend config
+├── next.config.ts     # Next.js headers, Server Action origins, external DB packages
+├── migrations/        # PostgreSQL migrations with RLS enabled on all tables
+├── docs/              # Setup, AWS Amplify, architecture, email & ops notes
+├── scripts/           # End-to-end verification checks (npm run check:*)
+└── src/
+    ├── app/           # Marketing pages, /join, /card, /rate, /counter & API routes
+    ├── components/    # Counter till UI, studio customizer, auth & marketing views
+    └── lib/           # Postgres/PGlite db layer, pass signer, Wallet push, campaigns
+```
 
 ---
 
@@ -20,7 +36,8 @@ a phase.
 | --- | --- | --- |
 | App | Next.js 15, TypeScript, React 19 | One deployable unit for pages and API. Route handlers are exactly what Wallet needs. |
 | Style | Tailwind v4 | No runtime CSS-in-JS, so no flicker or layout shift on first paint. |
-| Database | Embedded Postgres (PGlite) | Real Postgres SQL and transactions locally, in one process. No Docker, no cloud account, no cold start. Swapping to a managed Postgres later means changing one file. |
+| Database | AWS Amplify Managed Postgres (`@aws-amplifygen3/db-js` + `pg`) / Local `PGlite` | Shared Postgres with RLS in the cloud (`migrations/`); zero-config embedded Postgres locally (`src/lib/db.ts`). |
+| Hosting | AWS Amplify Gen 3 (`us-east-2`) | Git-connected `preview` (`*, !main`) and `production` (`main`) environments via `@aws-amplifygen3/adapter-nextjs`. |
 | Pass signing | `node-forge` | PKCS#7 needs a real crypto library. Forge is pure JavaScript, so it cannot break on a server with a different libc. |
 | Zip | `jszip` | Builds the .pkpass bundle in memory. |
 | Push | Node `http2` + `jose` | APNs needs HTTP/2 and an ES256 token. Both are built in or tiny. No deprecated APNs package. |
@@ -29,6 +46,13 @@ a phase.
 The rule behind these choices: **fewer moving parts at runtime**. No native
 modules, no external image service, no queue, no cron. Everything that runs on a
 pass request runs in one Node process.
+
+---
+
+## GitHub Branches & Deployments
+
+- **`preview` branch** → auto-deploys to the Amplify `preview` environment (`https://preview-cdjh--kept-sjonin.amplify.app`) with Managed PostgreSQL (`migrations/20261220001259_init_kept_schema.sql`).
+- **`main` branch** → reserved for Amplify `production` (auto-deploys on push to `main` once your custom domain and production secrets are set; see [docs/amplify-deployment.md](docs/amplify-deployment.md)).
 
 ---
 
