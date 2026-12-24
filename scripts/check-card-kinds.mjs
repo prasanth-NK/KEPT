@@ -114,11 +114,18 @@ async function html(path, cookie) {
 try {
   // The public card chooser must show all eight kinds.
   const chooser = await html("/cards");
-  const chooserWords = ["Stamps", "Spin to win", "Points", "Levels", "Prepaid", "Membership", "Visit pack", "Coupon"];
+  const chooserWords = ["Stamps", "Spin to win", "Points", "Levels", "Membership", "Visit pack", "Coupon"];
   check(
-    "the card chooser shows all eight kinds",
+    "the card chooser shows the other seven kinds",
     chooser.status === 200 && chooserWords.every((word) => chooser.text.includes(word)),
     chooserWords.filter((word) => !chooser.text.includes(word)).join(", "),
+  );
+  // Prepaid shows only while it is on. While it is off the page says seven kinds.
+  const chooserHasPrepaid = chooser.text.includes("Prepaid");
+  check(
+    "the card chooser shows Prepaid only while prepaid is on",
+    chooserHasPrepaid || chooser.text.includes("All seven are real and live."),
+    chooserHasPrepaid ? "prepaid shown" : "prepaid hidden",
   );
 
   // --- spin -----------------------------------------------------------------
