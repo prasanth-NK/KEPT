@@ -31,7 +31,7 @@ import {
   updateShop,
   type HappyHourSchedule,
 } from "@/lib/shops";
-import { isValidWebhookUrl, sendTestWebhook } from "@/lib/webhooks";
+import { sendTestWebhook, validateWebhookUrlForSave } from "@/lib/webhooks";
 
 function text(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
@@ -344,8 +344,14 @@ export async function saveShopAction(_previous: FormState, formData: FormData): 
   if (avgVisitCents === null || (avgVisitCents !== undefined && (avgVisitCents < 0 || avgVisitCents > 1_000_000))) {
     return { ...emptyFormState, error: "Average visit spend must be an amount in pounds, like 6.50 or £6.50." };
   }
-  if (webhookUrl && !isValidWebhookUrl(webhookUrl)) {
-    return { ...emptyFormState, error: "Webhook URL must start with https:// (no local/private addresses)." };
+  // Only a changed URL is checked, so a webhook saved before the current rules
+  // does not stop the owner saving other settings. Delivery checks it again.
+  const webhookChanged = webhookUrl !== undefined && webhookUrl !== (session.shop.webhook_url ?? "");
+  if (webhookUrl && webhookChanged) {
+    const checked = await validateWebhookUrlForSave(webhookUrl);
+    if (!checked.ok) {
+      return { ...emptyFormState, error: checked.reason };
+    }
   }
   if (webhookSecret && webhookSecret.length > 200) {
     return { ...emptyFormState, error: "Webhook secret must be under 200 characters." };

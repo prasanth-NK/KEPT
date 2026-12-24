@@ -1,6 +1,13 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { db } from "./db";
 import type { Shop } from "./shops";
+import {
+  checkWebhookDestination,
+  checkWebhookUrlSyntax,
+  postToCheckedDestination,
+  WEBHOOK_TIMEOUT_MS,
+  type Resolver,
+} from "./webhook-destination";
 
 export type WebhookEventType = "member.joined" | "visit.stamped" | "reward.redeemed" | "webhook.test";
 
@@ -14,29 +21,21 @@ export type WebhookDeliveryRow = {
   createdMs: number;
 };
 
-const PRIVATE_HOSTS =
-  /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|169\.254\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|0\.0\.0\.0|\[::1\]|.*\.local|.*\.internal)$/i;
-
 /**
- * Validate merchant outbound webhook URLs against SSRF targets.
- * Allows http://localhost and http://127.0.0.1 outside production for integration tests.
+ * Check a webhook URL when a shop saves it: the URL text must be allowed and
+ * the host must resolve only to public internet addresses.
  */
+export async function validateWebhookUrlForSave(
+  raw: string,
+  options: { resolver?: Resolver } = {},
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const checked = await checkWebhookDestination(raw, options);
+  return checked.ok ? { ok: true } : { ok: false, reason: checked.reason };
+}
+
+/** Text-only check, without DNS. Kept for callers that only need the URL shape. */
 export function isValidWebhookUrl(raw: string): boolean {
-  const value = raw.trim();
-  if (!value || value.length > 300) return false;
-  try {
-    const parsed = new URL(value);
-    const isDevLocal =
-      process.env.NODE_ENV !== "production" &&
-      parsed.protocol === "http:" &&
-      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
-    if (isDevLocal) return true;
-    if (parsed.protocol !== "https:") return false;
-    if (PRIVATE_HOSTS.test(parsed.hostname)) return false;
-    return true;
-  } catch {
-    return false;
-  }
+  return checkWebhookUrlSyntax(raw).ok;
 }
 
 async function logWebhookDelivery(input: {
@@ -68,13 +67,22 @@ async function logWebhookDelivery(input: {
   }
 }
 
-async function deliverWebhookNow(
+/**
+ * Send one webhook now and record the result in the delivery log.
+ *
+ * Self-contained: it takes the shop's saved webhook settings and the event,
+ * checks the destination again, sends, logs, and returns the outcome. It can
+ * be called from a request or from a background job. It never throws because
+ * of the destination or the network.
+ */
+export async function deliverWebhookNow(
   shop: Pick<Shop, "id" | "slug" | "webhook_url" | "webhook_secret">,
   event: WebhookEventType,
   data: Record<string, unknown>,
+  options: { resolver?: Resolver } = {},
 ): Promise<{ ok: boolean; statusCode: number | null; error: string | null }> {
   const url = shop.webhook_url?.trim();
-  if (!url || !isValidWebhookUrl(url)) {
+  if (!url) {
     return { ok: false, statusCode: null, error: "Invalid or missing webhook URL." };
   }
 
@@ -96,27 +104,23 @@ async function deliverWebhookNow(
     headers["x-kept-signature"] = `sha256=${sig}`;
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000);
-
+  const deadlineAt = Date.now() + WEBHOOK_TIMEOUT_MS;
   let statusCode: number | null = null;
   let ok = false;
   let error: string | null = null;
 
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers,
-      body,
-      signal: controller.signal,
-    });
-    statusCode = res.status;
-    ok = res.ok;
-    if (!res.ok) error = `HTTP ${res.status}`;
-  } catch (err) {
-    error = err instanceof Error ? err.message : "Network request failed";
-  } finally {
-    clearTimeout(timer);
+  // Check again at every delivery: DNS or the rules may have changed since saving.
+  const destination = await checkWebhookDestination(url, {
+    resolver: options.resolver,
+    timeoutMs: WEBHOOK_TIMEOUT_MS,
+  });
+  if (!destination.ok) {
+    error = destination.reason;
+  } else {
+    const result = await postToCheckedDestination(destination, headers, body, deadlineAt);
+    statusCode = result.statusCode;
+    ok = result.ok;
+    error = result.error;
   }
 
   await logWebhookDelivery({
@@ -141,8 +145,10 @@ export function emitShopWebhook(
   data: Record<string, unknown>,
 ): void {
   const url = shop.webhook_url?.trim();
-  if (!url || !isValidWebhookUrl(url)) return;
-  void deliverWebhookNow(shop, event, data);
+  if (!url) return;
+  void deliverWebhookNow(shop, event, data).catch(() => {
+    // A webhook failure must never affect the shop action that triggered it.
+  });
 }
 
 /** Explicit test ping triggered from /counter/shop. */
