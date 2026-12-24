@@ -3,7 +3,7 @@
  *
  *   1. two shops are made through the real signup path
  *   2. each shop has a customer card
- *   3. shop A cannot stamp, redeem or scan shop B's card
+ *   3. shop A cannot stamp, redeem or scan shop B's card, or its wallet serial
  *   4. shop A's customer list and dashboard do not contain shop B's data
  *   5. each shop can still stamp its own card
  *
@@ -119,6 +119,18 @@ try {
     "shop A cannot scan shop B's card",
     crossScan.status === 422 && Boolean(crossScanBody.error),
     crossScanBody.error || `status ${crossScan.status}`,
+  );
+
+  const crossSerial = await fetch(`${base}/api/counter/scan`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: a.cookie },
+    body: JSON.stringify({ scan: b.card.serial }),
+  });
+  const crossSerialBody = await readJson(crossSerial);
+  check(
+    "shop A cannot scan shop B's wallet serial",
+    crossSerial.status === 422 && crossSerialBody.error === "That card is not in this shop.",
+    crossSerialBody.error || `status ${crossSerial.status}`,
   );
 
   const list = await fetch(`${base}/counter/customers`, { headers: { cookie: a.cookie } });

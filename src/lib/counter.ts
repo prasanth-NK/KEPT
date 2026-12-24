@@ -30,6 +30,7 @@ import {
   usePackVisit,
 } from "./repo";
 import { centsFromText, money, membershipPlan, packPlan } from "./cards/wallet";
+import { take } from "./rate-limit";
 import { findCardByMemberCode, isDoubleStampsActive, normaliseMemberCode, syncShopToCards, type ShopLocation } from "./shops";
 import type { Shop } from "./shops";
 import { emitShopWebhook } from "./webhooks";
@@ -311,9 +312,95 @@ function cardFromScan(raw: string): { serial: string; token: string } | null {
 }
 
 /**
+ * A card serial is the shop slug, a dash, then 12 hex characters. The demo
+ * card is "marlow-demo", so it does not match and keeps using its card link.
+ */
+const WALLET_SERIAL = /^[a-z0-9][a-z0-9-]{0,60}-[0-9a-f]{12}$/;
+
+/** Failed wallet-serial scans allowed per staff member in one window. */
+export const SERIAL_SCAN_FAIL_LIMIT = 10;
+export const SERIAL_SCAN_FAIL_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * The bare serial inside a wallet QR, or null. Wallet apps may show the text
+ * in capitals, so the value is lower-cased first. Anything with a path, a
+ * query or a scheme is left to the card-link parser.
+ */
+function walletSerialFromScan(raw: string): string | null {
+  const value = raw.trim().toLowerCase();
+  return WALLET_SERIAL.test(value) ? value : null;
+}
+
+/** Staff members who ran out of failed wallet-serial scans, and when they may try again. */
+const serialScanBlockedUntil = new Map<string, number>();
+
+function serialScanRetryAfter(staffId: string, now: number): number {
+  const until = serialScanBlockedUntil.get(staffId) ?? 0;
+  if (until > now) return Math.ceil((until - now) / 1000);
+  serialScanBlockedUntil.delete(staffId);
+  return 0;
+}
+
+function noteSerialScanFailure(staffId: string, now: number): void {
+  const verdict = take("counter-serial-scan:" + staffId, SERIAL_SCAN_FAIL_LIMIT, SERIAL_SCAN_FAIL_WINDOW_MS, now);
+  if (!verdict.ok) {
+    if (serialScanBlockedUntil.size > 1000) {
+      for (const [key, until] of serialScanBlockedUntil) if (until <= now) serialScanBlockedUntil.delete(key);
+    }
+    serialScanBlockedUntil.set(staffId, now + verdict.retryAfter * 1000);
+  }
+}
+
+/**
+ * Staff scans the QR on a customer's Apple or Google Wallet card. That QR
+ * holds only the serial, which is not secret, so this path needs a signed-in
+ * staff member and only finds cards in their own shop. Failed tries are
+ * limited per staff member. The visit then runs through the same guards as a
+ * card-link scan.
+ */
+async function stampByWalletSerial(input: {
+  session: StaffSession;
+  serial: string;
+  baseUrl: string;
+  locationId?: string | null;
+}): Promise<CounterState> {
+  const staffId = input.session.staff.id;
+  const now = Date.now();
+  const retry = serialScanRetryAfter(staffId, now);
+  if (retry > 0) {
+    return fail(
+      "Too many scans did not match a card. Try again in " +
+        Math.ceil(retry / 60) +
+        " minute(s), or type the member code.",
+    );
+  }
+
+  const card = await getCard(input.serial);
+  if (!card || card.shop_id !== input.session.shop.id) {
+    noteSerialScanFailure(staffId, now);
+    return fail("That card is not in this shop.");
+  }
+  if (!card.code_secret) return fail("This card has no code secret. Rebuild the card.");
+
+  const code = codeFor(card.code_secret, card.serial, codeStep(Date.now()));
+  return stampByCode({
+    session: input.session,
+    memberCode: card.member_code ?? card.content.memberCode,
+    code,
+    baseUrl: input.baseUrl,
+    locationId: input.locationId,
+  });
+}
+
+/**
  * Staff scans the QR on the customer's card page. The card token proves the
  * card, and the shop check keeps one shop out of another shop's cards. The
  * visit then runs through the normal code and time-window guards.
+ *
+ * A wallet QR holds only the card serial, so a bare serial is also accepted
+ * here, for a card in the staff member's own shop. Only signed-in staff reach
+ * this function: the counter action and the counter scan route both check the
+ * session first.
  */
 export async function stampByScan(input: {
   session: StaffSession;
@@ -322,7 +409,11 @@ export async function stampByScan(input: {
   locationId?: string | null;
 }): Promise<CounterState> {
   const parsed = cardFromScan(input.scan);
-  if (!parsed) return fail("That QR code is not a card link.");
+  if (!parsed) {
+    const serial = walletSerialFromScan(input.scan);
+    if (serial) return stampByWalletSerial({ ...input, serial });
+    return fail("That QR code is not a card link.");
+  }
 
   const card = await getCard(parsed.serial);
   if (!card || card.shop_id !== input.session.shop.id || card.code_token !== parsed.token) {
