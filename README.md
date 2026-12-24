@@ -70,6 +70,8 @@ Check the engine:
 
 ```bash
 npm run check                        # typecheck + production build
+npm run check:schema                 # SCHEMA in src/lib/db.ts matches migrations/
+npm run check:all                    # everything below, as CI runs it
 npm run verify:pass                  # downloads the pass and checks hashes + signature
 npm run check:counter                # 3-hour window, undo, scanned QR
 npm run check:coupon                 # coupon joins, works once, expiry refused
@@ -448,8 +450,8 @@ Three loops, each in its own module.
 
 - **Private rating, then Google.** A card with at least `review_after_visits`
   visits (default 5) gets one invite. The link uses a 32-byte token, works once
-  and lasts 30 days. The rating is private. A 4 or 5 can open the shop's Google
-  review page. A shop pastes that https link on the Shop page; there is no
+  and lasts 30 days. The rating is private. Every rating, whatever the
+  score, then sees the same link to the shop's Google review page. A shop pastes that https link on the Shop page; there is no
   Google API. The ask is transactional, so it skips the weekly cap and quiet
   hours. One ask per card per 90 days.
 - **Bring a friend.** Every card gets a share code. `/join/{shop}?ref=CODE`

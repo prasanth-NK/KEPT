@@ -27,7 +27,7 @@ KEPT/
     │   ├── design/            # Public "Free card design" intake & /design/inbox
     │   ├── join/[slug]/       # Customer QR / NFC join & Apple/Google pass download
     │   ├── card/[serial]/     # Customer live wallet card, rotating code, scratch & spin
-    │   ├── rate/[id]/         # Private visit rating → conditional Google review prompt
+    │   ├── rate/[id]/         # Private visit rating → Google review link for every rating
     │   ├── staff/             # Login, forgot/reset password, invite & email verify
     │   ├── counter/           # Staff till, branch selector, Happy Hour, analytics dashboard
     │   │                      # (/counter/dashboard, /shop, /design, /offers, /messages,

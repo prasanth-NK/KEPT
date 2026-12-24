@@ -80,7 +80,7 @@ const groups = [
       },
       {
         title: "More Google reviews",
-        body: "After the visits you choose, the card asks for a review. A low private rating comes to you first.",
+        body: "After the visits you choose, the card asks for a private rating. Every customer then sees your Google review link.",
       },
       {
         title: "Messages to the right group",
