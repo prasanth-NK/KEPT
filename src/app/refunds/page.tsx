@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { brand } from "@/lib/brand";
+import { supportEmail } from "@/lib/brand";
+
+// Render on each request, so the support address and company details come
+// from the running environment, not from the values at build time.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Refunds · Kept",
@@ -38,6 +42,7 @@ const points = [
 ];
 
 export default function RefundsPage() {
+  const email = supportEmail();
   return (
     <main className="min-h-screen bg-wall text-shopink">
       <SiteHeader />
@@ -82,13 +87,27 @@ export default function RefundsPage() {
         <section className="mt-10 rounded-[50px] border border-lime bg-surface p-6 text-shopink sm:p-8">
           <h2 className="font-display text-[22px] leading-snug tracking-[-0.02em]">How to ask</h2>
           <p className="mt-2 max-w-[56ch] text-[15px] leading-[1.55] text-muted">
-            Email{" "}
-            <a
-              href={`mailto:${brand.supportEmail}?subject=Refund%20request`}
-              className="text-shopink underline decoration-lime decoration-2 underline-offset-4"
-            >
-              {brand.supportEmail}
-            </a>{" "}
+            {email ? (
+              <>
+                Email{" "}
+                <a
+                  href={`mailto:${email}?subject=Refund%20request`}
+                  className="text-shopink underline decoration-lime decoration-2 underline-offset-4"
+                >
+                  {email}
+                </a>
+              </>
+            ) : (
+              <>
+                Write to us through the{" "}
+                <Link
+                  href="/support"
+                  className="text-shopink underline decoration-lime decoration-2 underline-offset-4"
+                >
+                  support page
+                </Link>
+              </>
+            )}{" "}
             with the shop name, the account email and the receipt from our payment provider. We
             answer within 2 working days and aim to complete a refund within 5 working days.
           </p>

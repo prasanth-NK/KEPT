@@ -17,6 +17,7 @@ import { addPendingReferral, findReferrer } from "./referrals";
 import { logEvent, newAuthToken } from "./repo";
 import { listLocations, locationsForPass, newMemberCode, normaliseMemberCode, type Shop } from "./shops";
 import { emitShopWebhook } from "./webhooks";
+import { PREPAID_OFF_MESSAGE, prepaidEnabled } from "./cards/prepaid-switch";
 
 /** Keep letters in any script, plus the marks a name can need. */
 export function cleanFirstName(value: string): string {
@@ -202,6 +203,9 @@ export async function joinShop(input: {
 }): Promise<JoinResult> {
   const allowance = await allowanceFor(input.shop.id);
   if (allowance.paused) return { ok: false, error: "This shop is not taking new cards right now." };
+  if (input.shop.card_type === "prepaid" && !prepaidEnabled()) {
+    return { ok: false, error: PREPAID_OFF_MESSAGE };
+  }
 
   const firstName = cleanFirstName(input.firstName);
   if (firstName.length < 1) return { ok: false, error: "Enter your first name." };

@@ -56,7 +56,7 @@
           {
             "key": "back-help",
             "label": "Help",
-            "value": "Something wrong with this card? Write to hello@keptcards.com."
+            "value": "Something wrong with this card? Ask the shop for help."
           },
           {
             "key": "back-code",
@@ -159,7 +159,7 @@
           {
             "key": "back-help",
             "label": "Help",
-            "value": "Something wrong with this coupon? Write to hello@keptcards.com."
+            "value": "Something wrong with this coupon? Ask the shop for help."
           },
           {
             "key": "back-code",

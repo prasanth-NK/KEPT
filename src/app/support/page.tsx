@@ -3,7 +3,13 @@ import Link from "next/link";
 import FaqItem from "@/components/FaqItem";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { brand } from "@/lib/brand";
+import { supportEmail } from "@/lib/brand";
+import { PRICE_TEXT } from "@/lib/billing/plans";
+import { prepaidEnabled } from "@/lib/cards/prepaid-switch";
+
+// Render on each request, so the support address and company details come
+// from the running environment, not from the values at build time.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Support · Kept",
@@ -26,7 +32,9 @@ const faqs = [
   },
   {
     q: "Can I use points or a membership instead of stamps?",
-    a: "Yes. You can pick stamps, spin to win, points, levels, a prepaid balance, a membership, a visit pack or a coupon. One kind per shop, fixed after the first customer joins.",
+    a: (prepaidEnabled()
+      ? "Yes. You can pick stamps, spin to win, points, levels, a prepaid balance, a membership, a visit pack or a coupon."
+      : "Yes. You can pick stamps, spin to win, points, levels, a membership, a visit pack or a coupon.") + " One kind per shop, fixed after the first customer joins.",
   },
   {
     q: "How does stamping work at the counter?",
@@ -42,11 +50,12 @@ const faqs = [
   },
   {
     q: "How much does it cost?",
-    a: "The first 100 counter visits are free, with every feature. After that, Unlimited is $29 a month or $290 a year. Cancel from the plan page whenever you like.",
+    a: `The first 100 counter visits are free, with every feature. After that, Unlimited is ${PRICE_TEXT.month} or ${PRICE_TEXT.year}. Cancel from the plan page whenever you like.`,
   },
 ];
 
 export default function SupportPage() {
+  const email = supportEmail();
   return (
     <main className="min-h-screen bg-wall text-shopink">
       <SiteHeader active="Questions" />
@@ -62,15 +71,17 @@ export default function SupportPage() {
           <span>before you print.</span>
         </h1>
         <p className="mt-5 max-w-[52ch] text-[14.5px] leading-relaxed text-quiet sm:text-[16px]">
-          The things shop owners ask us before they print the poster. If your question is not here,
-          write to us and a person will answer.
+          The things shop owners ask us before they print the poster.
+          {email ? " If your question is not here, write to us and a person will answer." : null}
         </p>
-        <a
-          href={`mailto:${brand.supportEmail}?subject=Question%20about%20Kept`}
-          className="press mt-5 inline-flex items-center gap-2 rounded-full bg-lime px-5 py-3 text-[14.5px] font-medium text-shopink transition hover:bg-accent-hover"
-        >
-          Email {brand.supportEmail}
-        </a>
+        {email ? (
+          <a
+            href={`mailto:${email}?subject=Question%20about%20Kept`}
+            className="press mt-5 inline-flex items-center gap-2 rounded-full bg-lime px-5 py-3 text-[14.5px] font-medium text-shopink transition hover:bg-accent-hover"
+          >
+            Email {email}
+          </a>
+        ) : null}
       </section>
 
       <section className="mx-auto max-w-[900px] px-5 py-8 sm:px-8">
@@ -90,7 +101,7 @@ export default function SupportPage() {
       <section className="mx-auto grid max-w-[900px] gap-3 px-5 py-8 sm:grid-cols-3 sm:px-8">
         {[
           { href: "/features", title: "All features", body: "Everything your shop gets." },
-          { href: "/cards", title: "Eight card kinds", body: "Pick the one that fits you." },
+          { href: "/cards", title: prepaidEnabled() ? "Eight card kinds" : "Seven card kinds", body: "Pick the one that fits you." },
           { href: "/design", title: "Free design", body: "Send your logo, get a card." },
         ].map((link) => (
           <Link

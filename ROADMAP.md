@@ -84,8 +84,8 @@ domain DNS records and external monitoring accounts are still pending.
 ## Phase 5, as built
 
 - After `review_after_visits` visits (default 5), a card gets one private
-  rating invite. The token works once and lasts 30 days. A 4 or 5 can open the
-  shop's Google review page. The ask skips the weekly cap and quiet hours, and
+  rating invite. The token works once and lasts 30 days. Every rating, whatever the
+  score, then sees the same link to the shop's Google review page. The ask skips the weekly cap and quiet hours, and
   repeats at most every 90 days.
 - `/join/{shop}?ref=CODE` links a friend to a card. The referral waits, then
   pays both cards `referral_stamps` bonus stamps on the friend's first staff

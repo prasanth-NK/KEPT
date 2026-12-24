@@ -3,7 +3,7 @@
 Stamp cards that live in Apple Wallet and Google Wallet. No customer app, no
 account, no paper card.
 
-Kept. is a self-serve loyalty card for small shops: eight card kinds, a tablet
+Kept. is a self-serve loyalty card for small shops: seven card kinds, a tablet
 counter, a rotating code, email verification and staff invites, a 100-visit free
 allowance, a camera scanner with undo, customer cards with a QR and a delete
 button, poster PDFs, and a dashboard for returning customers. The wallet pass
@@ -70,6 +70,8 @@ Check the engine:
 
 ```bash
 npm run check                        # typecheck + production build
+npm run check:schema                 # SCHEMA in src/lib/db.ts matches migrations/
+npm run check:all                    # everything below, as CI runs it
 npm run verify:pass                  # downloads the pass and checks hashes + signature
 npm run check:counter                # 3-hour window, undo, scanned QR
 npm run check:coupon                 # coupon joins, works once, expiry refused
@@ -340,7 +342,7 @@ the common case is one cheap request.
 | `/signup` | new shop | Pick a card kind, make the shop and the owner login. |
 | `/pricing` | anyone | The free plan with 100 visits, and Unlimited at both prices. |
 | `/features` | anyone | Every feature, grouped for a shop owner. |
-| `/cards` | anyone | All eight live card kinds, each with a join QR. |
+| `/cards` | anyone | All seven live card kinds, each with a join QR. Prepaid is off for the UK trial. |
 | `/terms`, `/privacy`, `/refunds`, `/support` | anyone | Plain-English terms, privacy, refunds and help. |
 | `/design` | anyone | Free design request: shop details, a logo and up to 3 photos. |
 | `/design/inbox` | operator | Private list of design requests, with the pictures. |
@@ -448,8 +450,8 @@ Three loops, each in its own module.
 
 - **Private rating, then Google.** A card with at least `review_after_visits`
   visits (default 5) gets one invite. The link uses a 32-byte token, works once
-  and lasts 30 days. The rating is private. A 4 or 5 can open the shop's Google
-  review page. A shop pastes that https link on the Shop page; there is no
+  and lasts 30 days. The rating is private. Every rating, whatever the
+  score, then sees the same link to the shop's Google review page. A shop pastes that https link on the Shop page; there is no
   Google API. The ask is transactional, so it skips the weekly cap and quiet
   hours. One ask per card per 90 days.
 - **Bring a friend.** Every card gets a share code. `/join/{shop}?ref=CODE`
@@ -592,7 +594,7 @@ login and a signed-in session.
 - The visit gate and the card write share one transaction with the shop row
   locked, so two tablets cannot share the last free visit.
 - `/counter/plan` shows the meter, the free visits left and the two prices:
-  $29 a month or $290 a year. The owner turns on Unlimited with one button.
+  £19 + VAT a month or £190 + VAT a year. The owner turns on Unlimited with one button.
   Cancel keeps the plan to the end of the paid period.
 - A quiet note appears from 80 visits, with the visits left and a link to the
   plan page. `/pricing` shows the free plan and both prices to anyone, and the
@@ -755,7 +757,7 @@ the customer list, campaigns, quiet hours, win-back, birthday, the halfway gift,
 private ratings, Google review links, referrals, dated offers, the dashboard,
 join-source tracking, the table tent, the Instagram story card, the coupon card,
 the points card, self-serve signup, plans and billing, the card design, the free
-design service, all eight card kinds, and the marketing view.
+design service, all seven card kinds (prepaid is off for the UK trial), and the marketing view.
 
 Still missing, in order:
 

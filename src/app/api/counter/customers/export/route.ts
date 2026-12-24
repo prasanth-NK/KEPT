@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     "Stamps",
     "Stamps Needed",
     "Points",
-    "Balance USD",
+    "Balance GBP",
     "Visits Left",
     "Referrals",
     "Joined Date",

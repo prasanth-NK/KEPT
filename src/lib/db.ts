@@ -111,7 +111,10 @@ alter table shops add column if not exists welcome_stamp boolean not null defaul
 alter table shops add column if not exists quiet_start integer not null default 22;
 alter table shops add column if not exists quiet_end integer not null default 8;
 alter table shops add column if not exists messages_per_week integer not null default 2;
-alter table shops add column if not exists timezone text not null default 'Asia/Kolkata';
+alter table shops add column if not exists timezone text not null default 'Europe/London';
+-- add column if not exists leaves the old default in place on existing
+-- databases, so set it again. Existing shop rows are not changed.
+alter table shops alter column timezone set default 'Europe/London';
 alter table shops add column if not exists halfway_gift boolean not null default true;
 alter table shops add column if not exists birthday_bonus boolean not null default true;
 alter table shops add column if not exists winback boolean not null default true;

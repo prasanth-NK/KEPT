@@ -440,6 +440,52 @@ async function seedWalletShops(): Promise<void> {
       });
     }
   }
+
+  await seedExistingPrepaidCard();
+}
+
+/**
+ * One prepaid card that already holds a balance, on the demo prepaid shop.
+ * Prepaid is off for the UK trial, so no new prepaid card can join. This card
+ * lets the checks show that an existing balance stays and can still be spent.
+ * It is only made on a local or test server, never in production.
+ */
+async function seedExistingPrepaidCard(): Promise<void> {
+  if (process.env.NODE_ENV === "production") return;
+  const shop = await getShopBySlug(DEMO_PREPAID_SLUG);
+  if (!shop) return;
+  const pg = await db();
+  const now = Date.now();
+  const content = {
+    kind: "prepaid",
+    shopName: shop.name,
+    shopSlug: shop.slug,
+    reward: shop.reward,
+    stamps: 0,
+    stampsNeeded: 1,
+    memberName: "Existing Prepaid Guest",
+    memberCode: "PREEX1",
+    colors: shop.colors,
+    locations: [],
+    balanceCents: 2000,
+    bonusPercent: 10,
+  };
+  await pg.query(
+    `insert into cards
+       (serial, pass_type, version, auth_token, content, updated_ms, shop_id, member_code, code_secret, code_token, created_ms,
+        visits, join_source, card_type)
+     values ($1, 'storeCard', 1, $2, $3::jsonb, $4, $5, 'PREEX1', $6, $7, $4, 0, 'direct', 'prepaid')
+     on conflict do nothing`,
+    [
+      "marlow-prepaid-existing",
+      randomBytes(24).toString("hex"),
+      JSON.stringify(content),
+      now,
+      shop.id,
+      randomBytes(32).toString("hex"),
+      randomBytes(24).toString("hex"),
+    ],
+  );
 }
 
 /**

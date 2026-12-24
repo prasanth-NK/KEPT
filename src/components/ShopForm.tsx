@@ -342,7 +342,7 @@ export default function ShopForm({
               </select>
             </label>
             <label className="block">
-              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Price in dollars</span>
+              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Price in pounds (£)</span>
               <input
                 name="membershipPrice"
                 inputMode="decimal"
@@ -369,7 +369,7 @@ export default function ShopForm({
               />
             </label>
             <label className="block">
-              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Price in dollars</span>
+              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Price in pounds (£)</span>
               <input
                 name="packPrice"
                 inputMode="decimal"
@@ -612,8 +612,8 @@ export default function ShopForm({
           <div className="text-[10.5px] uppercase tracking-[0.2em] text-muted">Growth</div>
           <p className="mt-1 text-[14px] leading-relaxed text-muted">
             {(kind === "stamps" || spin)
-              ? "A private rating first. A 4 or 5 then offers the Google link. A referral pays both cards after the friend's first stamp."
-              : "A private rating first. A 4 or 5 then offers the Google link. Referrals are off for this card kind."}
+              ? "A private rating first. Every rating then sees the same Google link. A referral pays both cards after the friend's first stamp."
+              : "A private rating first. Every rating then sees the same Google link. Referrals are off for this card kind."}
           </p>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -674,7 +674,7 @@ export default function ShopForm({
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Avg spend per visit ($)</span>
+              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Avg spend per visit (£)</span>
               <input
                 name="avgVisitSpend"
                 inputMode="decimal"

@@ -20,7 +20,7 @@ export async function googleAction(formData: FormData): Promise<void> {
   const token = String(formData.get("token") ?? "");
   const invite = await getInvite(id, token);
 
-  if (!invite || !invite.googleReviewUrl || (invite.rating ?? 0) < 4) {
+  if (!invite || !invite.googleReviewUrl || !invite.rating) {
     redirect(`/rate/${encodeURIComponent(id)}/${encodeURIComponent(token)}`);
   }
 

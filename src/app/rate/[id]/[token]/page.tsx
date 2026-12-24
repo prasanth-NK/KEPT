@@ -43,7 +43,7 @@ export default async function RatePage({
               <p className="mt-2 text-[14px] leading-relaxed text-muted">You gave {invite.rating} of 5.</p>
             ) : null}
 
-            {invite.rating && invite.rating >= 4 && invite.googleReviewUrl ? (
+            {invite.rating && invite.googleReviewUrl ? (
               <form action={googleAction} className="mt-5">
                 <input type="hidden" name="id" value={invite.id} />
                 <input type="hidden" name="token" value={invite.token} />
@@ -53,6 +53,9 @@ export default async function RatePage({
                 >
                   Open Google review
                 </button>
+                <p className="mt-2.5 text-center text-[11.5px] text-muted">
+                  Copy your words on the Google page. Two taps.
+                </p>
               </form>
             ) : (
               <p className="mt-3 rounded-xl border border-shopink/10 bg-wall/70 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-muted">

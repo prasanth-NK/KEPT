@@ -4,6 +4,7 @@ import { db } from "./db";
 import type { CardColors } from "./pass/types";
 import { SIGNUP_KINDS, SIGNUP_KIND_UI, type SignupKind } from "./signup-kinds";
 import { findStaffByEmail, getShop, getShopBySlug, type Shop } from "./shops";
+import { PREPAID_OFF_MESSAGE, prepaidEnabled } from "./cards/prepaid-switch";
 
 /**
  * A new shop picks one kind. The kind is fixed after this: every card copies
@@ -177,6 +178,9 @@ export async function createShopWithOwner(input: SignupInput): Promise<SignupRes
   if (!kind) {
     return { ok: false, error: "Pick a card kind for your shop." };
   }
+  if (kind === "prepaid" && !prepaidEnabled()) {
+    return { ok: false, error: PREPAID_OFF_MESSAGE };
+  }
   if (reward.length < 2 || reward.length > 60) {
     return {
       ok: false,
@@ -226,9 +230,11 @@ export async function createShopWithOwner(input: SignupInput): Promise<SignupRes
           `insert into shops
              (id, slug, name, reward, stamps_needed, colors, code_secret, created_ms,
               card_type, card_config, welcome_stamp, referral_stamps,
-              halfway_gift, birthday_bonus, winback, review_after_visits)
+              halfway_gift, birthday_bonus, winback, review_after_visits,
+              timezone)
            values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8,
-                   $9, $10::jsonb, $11, $12, $13, $14, $15, $16)`,
+                   $9, $10::jsonb, $11, $12, $13, $14, $15, $16,
+                   'Europe/London')`,
           [
             id,
             slug,

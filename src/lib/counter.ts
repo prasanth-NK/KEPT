@@ -34,6 +34,7 @@ import { findCardByMemberCode, isDoubleStampsActive, normaliseMemberCode, syncSh
 import type { Shop } from "./shops";
 import { emitShopWebhook } from "./webhooks";
 import { pushPassUpdate, type PushReport } from "./wallet/push";
+import { PREPAID_OFF_MESSAGE, prepaidEnabled } from "./cards/prepaid-switch";
 
 /** One visit per card every three hours. The rotating code still works once. */
 export const STAMP_WINDOW_MS = 3 * 60 * 60 * 1000;
@@ -389,6 +390,13 @@ export async function undoStamp(input: {
         return;
       }
 
+      // Hold the card row, so a visit or reward landing at the same moment
+      // finishes first and the checks below read the card as it is now.
+      await tx.query("select serial from cards where serial = $1 and shop_id = $2 for update", [
+        stamp.card_serial,
+        input.session.shop.id,
+      ]);
+
       const later = await tx.query(
         `select 1 from stamps
           where card_serial = $1 and shop_id = $2 and voided_ms is null and created_ms > $3
@@ -514,6 +522,20 @@ async function useCouponAtCounter(input: {
       const used = await useCouponCard(card.serial, check.step, now, tx);
       if (!used) return { ok: false, paused: null };
 
+      // The dashboard record is saved with the card change, or not at all.
+      await recordRedemption(
+        {
+          shopId: input.session.shop.id,
+          serial: used.serial,
+          reward: coupon.title,
+          stamps: 1,
+          staffId: input.session.staff.id,
+          now,
+          detail: { kind: "coupon", title: coupon.title, validUntilMs: coupon.validUntilMs },
+        },
+        tx,
+      );
+
       await recordStamp(
         {
           shopId: input.session.shop.id,
@@ -551,20 +573,6 @@ async function useCouponAtCounter(input: {
   }
 
   const updated = written.card;
-
-  try {
-    await recordRedemption({
-      shopId: input.session.shop.id,
-      serial: updated.serial,
-      reward: coupon.title,
-      stamps: 1,
-      staffId: input.session.staff.id,
-      now,
-      detail: { kind: "coupon", title: coupon.title, validUntilMs: coupon.validUntilMs },
-    });
-  } catch {
-    await logEvent("coupon", "Could not record the coupon use for the dashboard", updated.serial);
-  }
 
   // Reviews stay on for a coupon shop. Referrals and gifts are off, so this
   // only writes something when the shop's review rule is met.
@@ -740,35 +748,39 @@ async function redeemPointsReward(input: {
 
   const now = Date.now();
   const pg = await db();
-  const outcome = await pg.transaction(async (tx): Promise<VisitWrite> => {
-    await tx.query("select id from shops where id = $1 for update", [input.session.shop.id]);
-    const gate = await visitGate(input.session.shop.id, tx);
-    if (!gate.ok) return { ok: false, paused: gate.error };
+  let outcome: VisitWrite;
+  try {
+    outcome = await pg.transaction(async (tx): Promise<VisitWrite> => {
+      await tx.query("select id from shops where id = $1 for update", [input.session.shop.id]);
+      const gate = await visitGate(input.session.shop.id, tx);
+      if (!gate.ok) return { ok: false, paused: gate.error };
 
-    const redeemed = await redeemPointsCard(card.serial, now, tx);
-    if (!redeemed) return { ok: false, paused: null };
-    return { ok: true, card: redeemed };
-  });
+      const redeemed = await redeemPointsCard(card.serial, now, tx);
+      if (!redeemed) return { ok: false, paused: null };
+      await recordRedemption(
+        {
+          shopId: input.session.shop.id,
+          serial: redeemed.serial,
+          reward: card.content.reward,
+          stamps: target,
+          staffId: input.session.staff.id,
+          now,
+          detail: { kind: "points", points: target },
+        },
+        tx,
+      );
+      return { ok: true, card: redeemed };
+    });
+  } catch {
+    await logEvent("redeem", "The points reward could not be saved", card.serial);
+    return { ...fail("Could not redeem the points reward. Try again."), member: view(card, false) };
+  }
   if (!outcome.ok) {
     if (outcome.paused) return fail(outcome.paused);
     const fresh = (await getCard(card.serial)) ?? card;
     return { ...fail("Could not redeem the points reward."), member: view(fresh, false) };
   }
   const updated = outcome.card;
-
-  try {
-    await recordRedemption({
-      shopId: input.session.shop.id,
-      serial: updated.serial,
-      reward: card.content.reward,
-      stamps: target,
-      staffId: input.session.staff.id,
-      now,
-      detail: { kind: "points", points: target },
-    });
-  } catch {
-    await logEvent("redeem", "Could not record the points reward for the dashboard", updated.serial);
-  }
 
   const pass = await renderPass(updated.serial, input.baseUrl);
   const report = pass ? await pushPassUpdate(updated.serial, pass.passTypeId) : null;
@@ -1017,10 +1029,11 @@ export async function runWalletAction(input: {
     updated = outcome.card;
     note = `One visit used. ${updated.content.visitsLeft ?? 0} left.`;
   } else if (input.intent === "topup") {
+    if (!prepaidEnabled()) return { ...fail(PREPAID_OFF_MESSAGE), member: view(card, false) };
     if (card.card_type !== "prepaid") return { ...fail("This card is not a prepaid card."), member: view(card, false) };
     const amount = centsFromText(input.amountText);
     if (amount === null || amount < 100 || amount > 50_000) {
-      return { ...fail("Top up between $1 and $500."), member: view(card, false) };
+      return { ...fail(`Top up between ${money(100)} and ${money(50_000)}.`), member: view(card, false) };
     }
     const percent = Math.max(0, Math.min(50, card.content.bonusPercent ?? 0));
     const bonus = Math.round((amount * percent) / 100);
@@ -1063,40 +1076,65 @@ export async function runWalletAction(input: {
   } else if (input.intent === "renew") {
     if (card.card_type !== "membership") return { ...fail("This card is not a membership."), member: view(card, false) };
     const plan = membershipPlan(input.session.shop);
-    updated = await activateMembership(
-      card.serial,
-      plan.visitsPerPeriod,
-      plan.days,
-      plan.priceCents,
-      plan.period,
-      now,
-    );
+    const pg = await db();
+    try {
+      updated = await pg.transaction(async (tx) => {
+        const started = await activateMembership(
+          card.serial,
+          plan.visitsPerPeriod,
+          plan.days,
+          plan.priceCents,
+          plan.period,
+          now,
+          tx,
+        );
+        if (!started) return null;
+        await recordRedemption(
+          {
+            shopId: input.session.shop.id,
+            serial: started.serial,
+            reward: card.content.membershipName ?? card.content.reward,
+            stamps: 0,
+            staffId: input.session.staff.id,
+            now,
+            detail: { kind: "membership", priceCents: plan.priceCents, visits: plan.visitsPerPeriod },
+          },
+          tx,
+        );
+        return started;
+      });
+    } catch {
+      updated = null;
+    }
     if (!updated) return { ...fail("Could not start the membership."), member: view(card, false) };
     note = `Membership ${card.content.periodEndMs && card.content.periodEndMs > now ? "renewed" : "started"}. ${updated.content.visitsLeft ?? plan.visitsPerPeriod} visits left.`;
-    await recordRedemption({
-      shopId: input.session.shop.id,
-      serial: updated.serial,
-      reward: card.content.membershipName ?? card.content.reward,
-      stamps: 0,
-      staffId: input.session.staff.id,
-      now,
-      detail: { kind: "membership", priceCents: plan.priceCents, visits: plan.visitsPerPeriod },
-    });
   } else {
     if (card.card_type !== "pack") return { ...fail("This card is not a visit pack."), member: view(card, false) };
     const plan = packPlan(input.session.shop);
-    updated = await sellPack(card.serial, plan.visits, plan.validDays, plan.priceCents, now);
+    const pg = await db();
+    try {
+      updated = await pg.transaction(async (tx) => {
+        const sold = await sellPack(card.serial, plan.visits, plan.validDays, plan.priceCents, now, tx);
+        if (!sold) return null;
+        await recordRedemption(
+          {
+            shopId: input.session.shop.id,
+            serial: sold.serial,
+            reward: card.content.packName ?? card.content.reward,
+            stamps: 0,
+            staffId: input.session.staff.id,
+            now,
+            detail: { kind: "pack", priceCents: plan.priceCents, visits: plan.visits },
+          },
+          tx,
+        );
+        return sold;
+      });
+    } catch {
+      updated = null;
+    }
     if (!updated) return { ...fail("Could not sell the pack."), member: view(card, false) };
     note = `Pack sold. ${plan.visits} visits, valid ${plan.validDays} days.`;
-    await recordRedemption({
-      shopId: input.session.shop.id,
-      serial: updated.serial,
-      reward: card.content.packName ?? card.content.reward,
-      stamps: 0,
-      staffId: input.session.staff.id,
-      now,
-      detail: { kind: "pack", priceCents: plan.priceCents, visits: plan.visits },
-    });
   }
 
   if (!updated) return { ...fail("Could not save this change."), member: view(card, false) };
@@ -1133,35 +1171,39 @@ export async function redeemReward(input: {
     const prize = card.content.spinPrize;
     const now = Date.now();
     const pg = await db();
-    const outcome = await pg.transaction(async (tx): Promise<VisitWrite> => {
-      await tx.query("select id from shops where id = $1 for update", [input.session.shop.id]);
-      const gate = await visitGate(input.session.shop.id, tx);
-      if (!gate.ok) return { ok: false, paused: gate.error };
+    let outcome: VisitWrite;
+    try {
+      outcome = await pg.transaction(async (tx): Promise<VisitWrite> => {
+        await tx.query("select id from shops where id = $1 for update", [input.session.shop.id]);
+        const gate = await visitGate(input.session.shop.id, tx);
+        if (!gate.ok) return { ok: false, paused: gate.error };
 
-      const redeemed = await redeemSpinCard(card.serial, now, tx);
-      if (!redeemed) return { ok: false, paused: null };
-      return { ok: true, card: redeemed };
-    });
+        const redeemed = await redeemSpinCard(card.serial, now, tx);
+        if (!redeemed) return { ok: false, paused: null };
+        await recordRedemption(
+          {
+            shopId: input.session.shop.id,
+            serial: redeemed.serial,
+            reward: prize,
+            stamps: total,
+            staffId: input.session.staff.id,
+            now,
+            detail: { kind: "spin", prize },
+          },
+          tx,
+        );
+        return { ok: true, card: redeemed };
+      });
+    } catch {
+      await logEvent("redeem", "The spin prize could not be saved", card.serial);
+      return { ...fail("Could not redeem the prize. Try again."), member: view(card, false) };
+    }
     if (!outcome.ok) {
       return outcome.paused
         ? fail(outcome.paused)
         : { ...fail("Could not redeem the prize."), member: view(card, false) };
     }
     const updated = outcome.card;
-
-    try {
-      await recordRedemption({
-        shopId: input.session.shop.id,
-        serial: updated.serial,
-        reward: prize,
-        stamps: total,
-        staffId: input.session.staff.id,
-        now,
-        detail: { kind: "spin", prize },
-      });
-    } catch {
-      await logEvent("redeem", "Could not record the spin prize for the dashboard", updated.serial);
-    }
 
     const pass = await renderPass(updated.serial, input.baseUrl);
     const report = pass ? await pushPassUpdate(updated.serial, pass.passTypeId) : null;
@@ -1191,33 +1233,36 @@ export async function redeemReward(input: {
 
   const now = Date.now();
   const pg = await db();
-  const outcome = await pg.transaction(async (tx): Promise<VisitWrite> => {
-    await tx.query("select id from shops where id = $1 for update", [input.session.shop.id]);
-    const gate = await visitGate(input.session.shop.id, tx);
-    if (!gate.ok) return { ok: false, paused: gate.error };
+  let outcome: VisitWrite;
+  try {
+    outcome = await pg.transaction(async (tx): Promise<VisitWrite> => {
+      await tx.query("select id from shops where id = $1 for update", [input.session.shop.id]);
+      const gate = await visitGate(input.session.shop.id, tx);
+      if (!gate.ok) return { ok: false, paused: gate.error };
 
-    const redeemed = await redeemCard(card.serial, now, tx);
-    if (!redeemed) return { ok: false, paused: null };
-    return { ok: true, card: redeemed };
-  });
+      const redeemed = await redeemCard(card.serial, now, tx);
+      if (!redeemed) return { ok: false, paused: null };
+      await recordRedemption(
+        {
+          shopId: input.session.shop.id,
+          serial: redeemed.serial,
+          reward: card.content.reward,
+          stamps: total,
+          staffId: input.session.staff.id,
+          now,
+        },
+        tx,
+      );
+      return { ok: true, card: redeemed };
+    });
+  } catch {
+    await logEvent("redeem", "The reward could not be saved", card.serial);
+    return fail("Could not redeem the reward. Try again.");
+  }
   if (!outcome.ok) {
     return outcome.paused ? fail(outcome.paused) : fail("Could not redeem the reward.");
   }
   let updated = outcome.card;
-
-  try {
-    await recordRedemption({
-      shopId: input.session.shop.id,
-      serial: updated.serial,
-      reward: card.content.reward,
-      stamps: total,
-      staffId: input.session.staff.id,
-      now,
-    });
-  } catch {
-    // A dashboard count must not block the reward.
-    await logEvent("redeem", "Could not record the redemption for the dashboard", updated.serial);
-  }
 
   // A full card may have blocked a referral. Redeeming makes room, so retry.
   try {
