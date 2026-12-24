@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Rating Page — Step</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../base.css">
+<style>
+  body { width: 390px; height: 780px; background: var(--kept-surface); padding: 28px 18px 24px; display: flex; flex-direction: column; justify-content: space-between; font-size: 16px; }
+  .r-card { background: #fff; border: 1px solid var(--kept-border); border-radius: 26px; padding: 26px 22px; box-shadow: var(--kept-shadow-md); }
+  .star-btn { height: 58px; border-radius: 14px; border: 1.5px solid var(--kept-border-strong); background: var(--kept-surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .star-on { background: var(--kept-green-soft); border-color: var(--kept-ink); color: var(--kept-ink); }
+</style>
+</head>
+<body>
+  <div style="text-align:center;">
+    <div style="width:44px;height:44px;border-radius:13px;background:#E8D3AE;color:#3B2A20;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">AO</div>
+    <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">Alder &amp; Oat</div>
+    <div style="font-size:14px;color:var(--kept-ink-muted);">Visit on 24 Dec 2026</div>
+  </div>
+
+  <main class="r-card">
+    <h1 style="margin:0 0 8px;font-size:28px;line-height:32px;letter-spacing:-0.03em;">
+      <span class="w-light">How was your visit,</span><br>
+      <span class="w-heavy">Hannah?</span>
+    </h1>
+    <p style="margin:0 0 22px;font-size:16px;color:var(--kept-ink-muted);">Tap a score from 1 to 5.</p>
+
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:22px;">
+      <div class="star-btn star-on"><span style="font-size:22px;line-height:22px;">★</span><span style="font-size:13px;font-weight:700;">1</span></div>
+      <div class="star-btn star-on"><span style="font-size:22px;line-height:22px;">★</span><span style="font-size:13px;font-weight:700;">2</span></div>
+      <div class="star-btn"><span style="font-size:22px;line-height:22px;color:var(--kept-ink-muted);">☆</span><span style="font-size:13px;font-weight:600;color:var(--kept-ink-muted);">3</span></div>
+      <div class="star-btn"><span style="font-size:22px;line-height:22px;color:var(--kept-ink-muted);">☆</span><span style="font-size:13px;font-weight:600;color:var(--kept-ink-muted);">4</span></div>
+      <div class="star-btn"><span style="font-size:22px;line-height:22px;color:var(--kept-ink-muted);">☆</span><span style="font-size:13px;font-weight:600;color:var(--kept-ink-muted);">5</span></div>
+    </div>
+
+    <label class="field-label" style="font-size:15px;">A note for the shop (optional)</label>
+    <div class="input" style="min-height:96px;padding:12px 14px;color:var(--kept-ink);margin-bottom:20px;">
+      Flat white was lukewarm today, though the staff were lovely.
+    </div>
+
+    <span class="btn btn-primary btn-lg" style="width:100%;">Send rating →</span>
+    <p style="margin:14px 0 0;text-align:center;font-size:13px;color:var(--kept-ink-muted);line-height:19px;">
+      Your rating is private and goes to the shop. You can also review the shop on Google.
+    </p>
+  </main>
+
+  <footer style="text-align:center;font-size:13px;color:var(--kept-ink-muted);display:flex;align-items:center;justify-content:center;gap:8px;">
+    <span class="kept-mark kept-mark-sm" aria-hidden="true"></span> <span>Kept. · loyalty cards</span>
+  </footer>
+</body>
+</html>

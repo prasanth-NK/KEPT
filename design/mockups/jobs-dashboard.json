@@ -1,0 +1,16 @@
+[
+  {
+    "html": "/workspace/kept-design/mockups/html/50-dashboard-desktop.html",
+    "png": "/workspace/kept-design/mockups/png/50-dashboard-desktop.png",
+    "width": 1440,
+    "height": 2000,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/51-dashboard-phone.html",
+    "png": "/workspace/kept-design/mockups/png/51-dashboard-phone.png",
+    "width": 390,
+    "height": 5000,
+    "scale": 2
+  }
+]

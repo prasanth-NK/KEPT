@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Signup States</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../base.css">
+<style>
+  body { width: 1440px; height: 680px; background: #fff; padding: 40px 56px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 24px; }
+  .st-card { background: var(--kept-surface); border: 1px solid var(--kept-border); border-radius: 24px; padding: 26px; display: flex; flex-direction: column; justify-content: space-between; min-height: 510px; }
+  .st-inner { background: #fff; border: 1px solid var(--kept-border); border-radius: 18px; padding: 20px; }
+  .spinner { width: 18px; height: 18px; border-radius: 99px; border: 2.5px solid rgba(17,22,18,0.2); border-top-color: #111612; display: inline-block; }
+  .skel { height: 12px; border-radius: 6px; background: #E4E6DF; }
+</style>
+</head>
+<body>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+    <div>
+      <div style="font-size:14px;font-weight:600;color:var(--kept-ink-muted);margin-bottom:6px;">Guided signup · Engineering handoff states</div>
+      <h1 style="margin:0;font-size:34px;line-height:38px;letter-spacing:-0.03em;"><span class="w-light">Empty, loading</span> <span class="w-heavy">and error states.</span></h1>
+    </div>
+    <span class="badge badge-neutral">All states meet WCAG AA · status uses icon + text</span>
+  </div>
+
+  <div class="grid-3">
+    <!-- Empty -->
+    <div class="st-card">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <span style="font-weight:800;font-size:17px;">1. Empty state</span>
+          <span class="badge badge-neutral">Before typing</span>
+        </div>
+        <div class="st-inner" style="margin-bottom:16px;">
+          <div style="font-size:13px;color:var(--kept-ink-muted);font-weight:600;margin-bottom:8px;">Question 1 of 4</div>
+          <div style="font-size:20px;font-weight:800;margin-bottom:14px;">What is your shop called?</div>
+          <label class="field-label">Shop name</label>
+          <div class="input" style="color:var(--kept-ink-muted);">e.g. Alder &amp; Oat</div>
+          <div style="font-size:13px;color:var(--kept-ink-muted);margin-top:8px;">Shown at the top of your wallet card and poster.</div>
+        </div>
+        <div style="background:#fff;color:var(--kept-ink-muted);border-radius:16px;padding:16px;border:1.5px dashed var(--kept-border-strong);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-weight:700;color:var(--kept-ink-muted);">Your shop name</span>
+            <span style="color:var(--kept-ink-muted);font-weight:700;font-size:13px;">0/8</span>
+          </div>
+          <div style="font-size:13px;">Card preview fills in live as you type.</div>
+        </div>
+      </div>
+      <div style="margin-top:18px;"><span class="btn btn-disabled" style="width:100%;min-height:48px;">Continue →</span></div>
+    </div>
+
+    <!-- Loading -->
+    <div class="st-card">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <span style="font-weight:800;font-size:17px;">2. Loading state</span>
+          <span class="badge badge-neutral">Submitting step 4</span>
+        </div>
+        <div class="st-inner" style="margin-bottom:16px;">
+          <div style="font-size:13px;color:var(--kept-ink-muted);font-weight:600;margin-bottom:8px;">Creating your shop…</div>
+          <div style="font-size:20px;font-weight:800;margin-bottom:14px;">Setting up Alder &amp; Oat</div>
+          <div style="display:grid;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--kept-success);"><span>✓</span><span>Apple &amp; Google Wallet pass template</span></div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--kept-ink);"><span class="spinner"></span><span>Generating A4 counter poster…</span></div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--kept-ink-muted);"><span>○</span><span>Opening setup checklist</span></div>
+          </div>
+        </div>
+        <div class="st-inner" style="background:#F9FAF7;">
+          <div class="skel" style="width:45%;margin-bottom:10px;"></div>
+          <div class="skel" style="width:85%;margin-bottom:8px;"></div>
+          <div class="skel" style="width:65%;"></div>
+        </div>
+      </div>
+      <div style="margin-top:18px;"><span class="btn btn-disabled" style="width:100%;min-height:48px;"><span class="spinner"></span> Creating shop…</span></div>
+    </div>
+
+    <!-- Error -->
+    <div class="st-card">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <span style="font-weight:800;font-size:17px;">3. Error state</span>
+          <span class="badge badge-danger">⚠ Validation</span>
+        </div>
+        <div class="st-inner">
+          <div class="alert alert-error" style="margin-bottom:16px;">
+            <span style="font-weight:800;">⚠</span>
+            <div><strong>Check the two fields below</strong> before creating your shop.</div>
+          </div>
+          <div style="margin-bottom:14px;">
+            <label class="field-label">Work email</label>
+            <div class="input input-error">maya@alderandoat.example</div>
+            <div style="color:var(--kept-danger);font-size:13px;font-weight:600;margin-top:5px;">⚠ An account already uses this email. <span style="text-decoration:underline;color:var(--kept-ink);">Sign in instead</span></div>
+          </div>
+          <div>
+            <label class="field-label">Password</label>
+            <div class="input input-error">•••••</div>
+            <div style="color:var(--kept-danger);font-size:13px;font-weight:600;margin-top:5px;">⚠ Use at least 8 characters (currently 5).</div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:18px;"><span class="btn btn-primary" style="width:100%;min-height:48px;">Try again →</span></div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,72 @@
+[
+  {
+    "html": "/workspace/kept-design/mockups/html/27a-counter-tablet-scan-open.html",
+    "png": "/workspace/kept-design/mockups/png/27a-counter-tablet-scan-open.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/37a-counter-phone-scan-open.html",
+    "png": "/workspace/kept-design/mockups/png/37a-counter-phone-scan-open.png",
+    "width": 390,
+    "height": 2400,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/27b-counter-tablet-scan-loading.html",
+    "png": "/workspace/kept-design/mockups/png/27b-counter-tablet-scan-loading.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/37b-counter-phone-scan-loading.html",
+    "png": "/workspace/kept-design/mockups/png/37b-counter-phone-scan-loading.png",
+    "width": 390,
+    "height": 2400,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/27c-counter-tablet-scan-camera.html",
+    "png": "/workspace/kept-design/mockups/png/27c-counter-tablet-scan-camera.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/37c-counter-phone-scan-camera.html",
+    "png": "/workspace/kept-design/mockups/png/37c-counter-phone-scan-camera.png",
+    "width": 390,
+    "height": 2400,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/27d-counter-tablet-scan-failed.html",
+    "png": "/workspace/kept-design/mockups/png/27d-counter-tablet-scan-failed.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/37d-counter-phone-scan-failed.html",
+    "png": "/workspace/kept-design/mockups/png/37d-counter-phone-scan-failed.png",
+    "width": 390,
+    "height": 2400,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/27e-counter-tablet-scan-many.html",
+    "png": "/workspace/kept-design/mockups/png/27e-counter-tablet-scan-many.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/37e-counter-phone-scan-many.html",
+    "png": "/workspace/kept-design/mockups/png/37e-counter-phone-scan-many.png",
+    "width": 390,
+    "height": 2400,
+    "scale": 2
+  }
+]

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Pricing Desktop</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../base.css">
+<style>
+  body { width: 1440px; background: #fff; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
+  .nav { height: 78px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--kept-border); padding: 0 140px; }
+  .nav-links { display: flex; gap: 30px; font-size: 15px; font-weight: 600; color: var(--kept-ink-muted); }
+  .p-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 24px; max-width: 980px; margin: 36px auto 0; }
+  .check-list { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 11px; font-size: 15px; }
+  .check-list li { display: flex; align-items: center; gap: 10px; }
+  .tick { width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+  .notes-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 980px; margin: 32px auto 0; }
+  .note-card { background: var(--kept-surface); border: 1px solid var(--kept-border); border-radius: 20px; padding: 22px; }
+</style>
+</head>
+<body>
+  <header class="nav">
+    <span class="kept-brand"><span class="kept-mark" aria-hidden="true"></span><span>Kept.</span></span>
+    <nav class="nav-links">
+      <span>How it works</span>
+      <span>Card types</span>
+      <span style="color:var(--kept-ink);font-weight:700;">Pricing</span>
+    </nav>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span style="font-size:15px;font-weight:600;">Sign in</span>
+      <span class="btn btn-dark">Start free</span>
+    </div>
+  </header>
+
+  <main class="wrap" style="padding-top:54px;padding-bottom:60px;">
+    <div style="text-align:center;max-width:680px;margin:0 auto;">
+      <div style="font-size:14px;font-weight:600;color:var(--kept-ink-muted);margin-bottom:10px;">Simple UK pricing · No card to start</div>
+      <h1 style="margin:0 0 14px;font-size:52px;line-height:56px;letter-spacing:-0.035em;">
+        <span class="w-heavy">100 visits free.</span><br><span class="w-light">Then £19 + VAT<br>a month.</span>
+      </h1>
+      <p style="margin:0 0 26px;font-size:17px;color:var(--kept-ink-muted);">
+        Every shop starts free with all seven card types and no time limit. Upgrade to Unlimited when you need more visits.
+      </p>
+      <div style="display:inline-flex;background:var(--kept-surface);border:1px solid var(--kept-border);border-radius:999px;padding:4px;gap:4px;">
+        <span style="background:var(--kept-ink);color:#fff;padding:10px 20px;border-radius:999px;font-size:14px;font-weight:700;">Monthly · £19 + VAT</span>
+        <span style="color:var(--kept-ink);padding:10px 20px;border-radius:999px;font-size:14px;font-weight:600;">Yearly · £190 + VAT a year</span>
+      </div>
+    </div>
+
+    <div class="p-grid">
+      <article style="background:var(--kept-green);color:var(--kept-ink);border-radius:28px;padding:34px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div style="font-size:15px;font-weight:700;margin-bottom:8px;">Free</div>
+          <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px;">
+            <span style="font-size:56px;font-weight:800;line-height:58px;letter-spacing:-0.03em;">£0</span>
+            <span style="font-size:16px;font-weight:600;">for your first 100 visits</span>
+          </div>
+          <div style="font-size:15px;">No card needed. No time limit.</div>
+          <ul class="check-list" style="grid-template-columns:1fr 1fr;gap:12px 16px;">
+            <li><span class="tick" style="background:#111612;color:#fff;">✓</span>100 counter visits</li>
+            <li><span class="tick" style="background:#111612;color:#fff;">✓</span>All 7 card types</li>
+            <li><span class="tick" style="background:#111612;color:#fff;">✓</span>Unlimited customers</li>
+            <li><span class="tick" style="background:#111612;color:#fff;">✓</span>Apple &amp; Google Wallet</li>
+            <li><span class="tick" style="background:#111612;color:#fff;">✓</span>Printable A4 poster</li>
+            <li><span class="tick" style="background:#111612;color:#fff;">✓</span>Messages, offers &amp; reviews</li>
+          </ul>
+          <div style="margin-top:16px;font-size:13px;color:#1b261c;">Includes Stamps, Spin to win, Points, Levels, Membership, Visit pack and Coupon.</div>
+        </div>
+        <div style="margin-top:26px;"><span class="btn btn-dark btn-lg" style="width:100%;">Start free →</span></div>
+      </article>
+
+      <article style="background:var(--kept-ink);color:#fff;border-radius:28px;padding:34px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div style="font-size:15px;font-weight:700;margin-bottom:8px;">Unlimited</div>
+          <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px;">
+            <span style="font-size:56px;font-weight:800;line-height:58px;letter-spacing:-0.03em;">£19</span>
+            <span style="font-size:16px;color:var(--kept-muted-on-dark);">+ VAT a month</span>
+          </div>
+          <div style="font-size:15px;color:var(--kept-muted-on-dark);">Or £190 + VAT a year.</div>
+          <ul class="check-list">
+            <li><span class="tick" style="background:#78D64B;color:#111612;">✓</span>Everything in Free, with no visit limit</li>
+            <li><span class="tick" style="background:#78D64B;color:#111612;">✓</span>Your counter never pauses</li>
+            <li><span class="tick" style="background:#78D64B;color:#111612;">✓</span>Keep every customer card you collect</li>
+            <li><span class="tick" style="background:#78D64B;color:#111612;">✓</span>Cancel any time from Plan &amp; billing</li>
+          </ul>
+        </div>
+        <div style="margin-top:26px;"><span class="btn btn-primary btn-lg" style="width:100%;">Start free, upgrade later →</span></div>
+      </article>
+    </div>
+
+    <section class="notes-3">
+      <div class="note-card">
+        <div style="font-weight:800;font-size:16px;margin-bottom:6px;">What counts as a visit</div>
+        <div style="font-size:14px;line-height:21px;color:var(--kept-ink-muted);">One staff visit is one visit on the meter, on every card type. A join, a reward or a gift stamp does not use it.</div>
+      </div>
+      <div class="note-card">
+        <div style="font-weight:800;font-size:16px;margin-bottom:6px;">When 100 visits run out</div>
+        <div style="font-size:14px;line-height:21px;color:var(--kept-ink-muted);">The counter pauses at 100. Every card, stamp and reward stays. Subscribe and the counter opens again.</div>
+      </div>
+      <div class="note-card">
+        <div style="font-weight:800;font-size:16px;margin-bottom:6px;">Cancel any time</div>
+        <div style="font-size:14px;line-height:21px;color:var(--kept-ink-muted);">Cancel from Plan &amp; billing. You keep Unlimited until the end of your paid month or year, and it does not renew.</div>
+      </div>
+    </section>
+    <p style="max-width:980px;margin:18px auto 0;text-align:center;font-size:14px;color:var(--kept-ink-muted);">Prices are for Unlimited. At 20% VAT, that&rsquo;s £22.80 a month or £228 a year.</p>
+  </main>
+</body>
+</html>

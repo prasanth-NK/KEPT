@@ -1,0 +1,37 @@
+[
+  {
+    "html": "/workspace/kept-design/mockups/html/10-join-phone.html",
+    "png": "/workspace/kept-design/mockups/png/10-join-phone.png",
+    "width": 390,
+    "height": 1058,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/11-campaign-desktop-zero.html",
+    "png": "/workspace/kept-design/mockups/png/11-campaign-desktop-zero.png",
+    "width": 1440,
+    "height": 940,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/12-campaign-desktop-normal.html",
+    "png": "/workspace/kept-design/mockups/png/12-campaign-desktop-normal.png",
+    "width": 1440,
+    "height": 940,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/13-campaign-phone-zero.html",
+    "png": "/workspace/kept-design/mockups/png/13-campaign-phone-zero.png",
+    "width": 390,
+    "height": 1540,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/14-campaign-phone-normal.html",
+    "png": "/workspace/kept-design/mockups/png/14-campaign-phone-normal.png",
+    "width": 390,
+    "height": 1590,
+    "scale": 2
+  }
+]

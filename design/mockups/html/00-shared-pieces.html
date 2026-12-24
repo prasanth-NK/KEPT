@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Shared Pieces</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../base.css">
+<style>
+  body { padding: 44px 56px; background: #fff; width: 1440px; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 22px; border-bottom: 1px solid var(--kept-border); margin-bottom: 28px; }
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; margin-bottom: 28px; align-items: start; }
+  .panel { background: var(--kept-surface); border-radius: var(--kept-radius-lg); padding: 24px 26px; border: 1px solid var(--kept-border); }
+  .panel-title { font-size: 16px; font-weight: 800; margin: 0 0 16px; letter-spacing: -0.01em; }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .swatch { background: #fff; border: 1px solid var(--kept-border); border-radius: 14px; overflow: hidden; }
+  .swatch-chip { height: 54px; padding: 10px 12px; display: flex; align-items: flex-end; font-size: 13px; font-weight: 700; }
+  .swatch-meta { padding: 10px 12px; font-size: 13px; line-height: 18px; }
+  .swatch-hex { font-family: var(--kept-font-mono); font-size: 12px; color: var(--kept-ink-muted); }
+  .type-row { display: flex; align-items: baseline; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--kept-border); }
+  .type-row:last-child { border-bottom: none; }
+  .btn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: center; }
+  .state-lbl { font-size: 13px; color: var(--kept-ink-muted); font-weight: 600; margin-bottom: 6px; }
+  .radii-row { display: flex; gap: 14px; align-items: center; }
+  .rad-box { flex: 1; background: #fff; border: 1.5px solid var(--kept-border-strong); padding: 12px; text-align: center; font-size: 13px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="sheet-head">
+    <div>
+      <div style="margin-bottom:10px;display:flex;align-items:center;gap:12px;">
+        <span class="kept-brand"><span class="kept-mark" aria-hidden="true"></span><span>Kept.</span></span>
+        <span class="badge badge-neutral">Wordmark isolated in brand.mjs (name may change)</span>
+      </div>
+      <h1 style="margin:0;font-size:36px;line-height:40px;letter-spacing:-0.03em;"><span class="w-light">Design system</span> <span class="w-heavy">shared pieces</span></h1>
+    </div>
+    <div style="text-align:right;font-size:14px;color:var(--kept-ink-muted);">
+      <div>Tokens file: <span class="mono" style="color:var(--kept-ink);font-weight:600;">tokens.css</span> · Proposed visual direction</div>
+      <div>Figtree (300–800) · IBM Plex Mono · WCAG AA/AAA verified</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2 class="panel-title">1. Colour tokens &amp; verified WCAG contrast</h2>
+      <div class="swatches">
+        <div class="swatch"><div class="swatch-chip" style="background:#FFFFFF;color:#111612;border-bottom:1px solid #e2e4de;">18.3:1 AAA</div><div class="swatch-meta"><strong>Base</strong><div class="swatch-hex">#FFFFFF</div></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#F4F5F1;color:#111612;">16.7:1 AAA</div><div class="swatch-meta"><strong>Surface</strong><div class="swatch-hex">#F4F5F1</div></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#111612;color:#FFFFFF;">18.3:1 AAA</div><div class="swatch-meta"><strong>Ink</strong><div class="swatch-hex">#111612</div></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#525853;color:#FFFFFF;">7.29:1 AAA</div><div class="swatch-meta"><strong>Muted ink</strong><div class="swatch-hex">#525853</div></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#78D64B;color:#111612;">10.0:1 AAA</div><div class="swatch-meta"><strong>Brand green</strong><div class="swatch-hex">#78D64B</div></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#65C438;color:#111612;">8.29:1 AAA</div><div class="swatch-meta"><strong>Green hover</strong><div class="swatch-hex">#65C438</div></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#FEF0EE;color:#B42318;">5.92:1 AA</div><div class="swatch-meta"><strong>Danger</strong><div class="swatch-hex">#B42318</div></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#E6F5EA;color:#165E30;">6.95:1 AA</div><div class="swatch-meta"><strong>Success</strong><div class="swatch-hex">#165E30</div></div></div>
+      </div>
+      <div style="margin-top:12px;font-size:13px;color:var(--kept-ink-muted);">Dark ink (#111612) on green; never green text on white. Status always pairs icon + text.</div>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-title">2. Type scale (Figtree + IBM Plex Mono)</h2>
+      <div class="type-row"><div style="font-size:32px;line-height:36px;letter-spacing:-0.03em;"><span class="w-light">Display</span> <span class="w-heavy">light + heavy</span></div><span class="mono" style="font-size:13px;color:var(--kept-ink-muted);">64px / 300+800</span></div>
+      <div class="type-row"><div style="font-size:24px;line-height:30px;font-weight:800;letter-spacing:-0.02em;">Section heading</div><span class="mono" style="font-size:13px;color:var(--kept-ink-muted);">38–44px / 800</span></div>
+      <div class="type-row"><div style="font-size:19px;line-height:26px;font-weight:700;">Card title &amp; step prompt</div><span class="mono" style="font-size:13px;color:var(--kept-ink-muted);">19px / 700</span></div>
+      <div class="type-row"><div style="font-size:16px;line-height:24px;">Body copy (minimum 16px on phones)</div><span class="mono" style="font-size:13px;color:var(--kept-ink-muted);">16px / 400</span></div>
+      <div class="type-row"><div style="font-size:13px;line-height:18px;color:var(--kept-ink-muted);">Supporting label (minimum 13px everywhere)</div><span class="mono" style="font-size:13px;color:var(--kept-ink-muted);">13px / 500</span></div>
+      <div class="type-row"><div class="mono" style="font-size:20px;font-weight:600;letter-spacing:0.12em;">224 957 · K4M8TA</div><span class="mono" style="font-size:13px;color:var(--kept-ink-muted);">IBM Plex Mono</span></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2 class="panel-title">3. Buttons (44px min · 56px counter) &amp; states</h2>
+      <div class="btn-grid" style="margin-bottom:16px;">
+        <div><div class="state-lbl">Default</div><span class="btn btn-primary">Continue →</span></div>
+        <div><div class="state-lbl">Hover</div><span class="btn btn-primary-hover">Continue →</span></div>
+        <div><div class="state-lbl">Focus-visible</div><span class="btn btn-primary is-focus">Continue →</span></div>
+        <div><div class="state-lbl">Disabled</div><span class="btn btn-disabled">Continue</span></div>
+      </div>
+      <div class="btn-grid">
+        <div><div class="state-lbl">Dark solid</div><span class="btn btn-dark">Start free</span></div>
+        <div><div class="state-lbl">Secondary</div><span class="btn btn-secondary">Print poster</span></div>
+        <div><div class="state-lbl">Danger / Undo</div><span class="btn btn-danger">Undo (9:58)</span></div>
+        <div><div class="state-lbl">Counter (56px)</div><span class="btn btn-primary btn-counter" style="font-size:15px;">Add 1 stamp</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-title">4. Inputs &amp; validation states</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div><label class="field-label">Default</label><div class="input">Alder &amp; Oat</div></div>
+        <div><label class="field-label">Focus-visible</label><div class="input input-focus">Free flat white</div></div>
+        <div><label class="field-label">Error (icon + text)</label><div class="input input-error">maya@alderoat</div><div style="color:var(--kept-danger);font-size:13px;font-weight:600;margin-top:4px;">⚠ Enter a valid email address</div></div>
+        <div><label class="field-label">Disabled</label><div class="input input-disabled">Stamps (locked)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:0;grid-template-columns:1.25fr 0.75fr;">
+    <div class="panel">
+      <h2 class="panel-title">5. Staff navigation (replaces 12-tab strip) &amp; radii</h2>
+      <div style="background:#fff;border:1px solid var(--kept-border);border-radius:16px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;box-shadow:var(--kept-shadow-sm);">
+        <div style="display:flex;align-items:center;gap:10px;font-weight:700;"><span class="kept-mark kept-mark-sm" aria-hidden="true"></span> Alder &amp; Oat</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="background:var(--kept-green);color:var(--kept-ink);font-weight:700;padding:8px 16px;border-radius:999px;font-size:14px;">Counter</span>
+          <span style="color:var(--kept-ink-muted);font-weight:600;padding:8px 14px;font-size:14px;">Dashboard</span>
+          <span style="color:var(--kept-ink-muted);font-weight:600;padding:8px 14px;font-size:14px;">Customers</span>
+          <span style="background:var(--kept-ink);color:#fff;font-weight:600;padding:8px 14px;border-radius:999px;font-size:14px;">More ▴</span>
+        </div>
+        <span style="font-size:13px;color:var(--kept-ink-muted);">Maya · Soho</span>
+      </div>
+      <div style="position:relative;background:#fff;border:1px solid var(--kept-border);border-radius:16px;padding:14px;margin:0 0 18px;box-shadow:var(--kept-shadow-sm);">
+        <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:14px;align-items:start;">
+          <div style="background:#fff;border:1px solid var(--kept-border);border-radius:16px;padding:12px;box-shadow:var(--kept-shadow-md);">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 12px 8px;">
+              <span style="font-size:14px;font-weight:800;">More</span>
+              <span style="font-size:13px;color:var(--kept-ink-muted);">Staff menu</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;">
+              <div>
+                <div style="font-size:13px;font-weight:700;color:var(--kept-ink-muted);padding:4px 12px;">Grow</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px;border-radius:10px;">
+     <div><div style="font-size:15px;font-weight:700;">Marketing</div><div style="font-size:13px;color:var(--kept-ink-muted);">Send a promotion</div></div>
+     <span style="color:var(--kept-ink-muted);font-size:16px;">›</span>
+   </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px;border-radius:10px;">
+     <div><div style="font-size:15px;font-weight:700;">Offers</div><div style="font-size:13px;color:var(--kept-ink-muted);">Deals on the card</div></div>
+     <span style="color:var(--kept-ink-muted);font-size:16px;">›</span>
+   </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px;border-radius:10px;">
+     <div><div style="font-size:15px;font-weight:700;">Messages</div><div style="font-size:13px;color:var(--kept-ink-muted);">History and automations</div></div>
+     <span style="color:var(--kept-ink-muted);font-size:16px;">›</span>
+   </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px;border-radius:10px;">
+     <div><div style="font-size:15px;font-weight:700;">Reviews</div><div style="font-size:13px;color:var(--kept-ink-muted);">Private ratings</div></div>
+     <span style="color:var(--kept-ink-muted);font-size:16px;">›</span>
+   </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px;border-radius:10px;">
+     <div><div style="font-size:15px;font-weight:700;">Poster</div><div style="font-size:13px;color:var(--kept-ink-muted);">Print the join poster</div></div>
+     <span style="color:var(--kept-ink-muted);font-size:16px;">›</span>
+   </div>
+              </div>
+              <div>
+                <div style="font-size:13px;font-weight:700;color:var(--kept-ink-muted);padding:4px 12px;">Set up</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px;border-radius:10px;">
+     <div><div style="font-size:15px;font-weight:700;">Card design</div><div style="font-size:13px;color:var(--kept-ink-muted);">Colours and reward</div></div>
+     <span style="color:var(--kept-ink-muted);font-size:16px;">›</span>
+   </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px;border-radius:10px;">
+     <div><div style="font-size:15px;font-weight:700;">Shop</div><div style="font-size:13px;color:var(--kept-ink-muted);">Name and details</div></div>
+     <span style="color:var(--kept-ink-muted);font-size:16px;">›</span>
+   </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px;border-radius:10px;">
+     <div><div style="font-size:15px;font-weight:700;">Team</div><div style="font-size:13px;color:var(--kept-ink-muted);">Staff logins</div></div>
+     <span style="color:var(--kept-ink-muted);font-size:16px;">›</span>
+   </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px;border-radius:10px;">
+     <div><div style="font-size:15px;font-weight:700;">Plan</div><div style="font-size:13px;color:var(--kept-ink-muted);">Plan and billing</div></div>
+     <span style="color:var(--kept-ink-muted);font-size:16px;">›</span>
+   </div>
+                <div style="height:1px;background:var(--kept-border);margin:6px 12px;"></div>
+                <div style="min-height:44px;display:flex;align-items:center;padding:0 12px;font-size:15px;font-weight:700;">Sign out</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:grid;gap:12px;">
+            <div style="background:var(--kept-surface);border:1px solid var(--kept-border);border-radius:14px;padding:14px;">
+              <div style="font-size:14px;font-weight:800;margin-bottom:10px;">Marketing messages switch</div>
+              <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+                <div style="width:52px;height:32px;border-radius:99px;background:#D9DCD5;padding:3px;display:flex;justify-content:flex-start;align-items:center;border:1.5px solid var(--kept-border-input);"><div style="width:24px;height:24px;border-radius:99px;background:#525853;"></div></div>
+                <span style="font-size:14px;font-weight:700;">Off <span style="font-weight:500;color:var(--kept-ink-muted);">· default</span></span>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:52px;height:32px;border-radius:99px;background:var(--kept-green);padding:3px;display:flex;justify-content:flex-end;align-items:center;border:1.5px solid #111612;"><div style="width:24px;height:24px;border-radius:99px;background:#111612;"></div></div>
+                <span style="font-size:14px;font-weight:700;">On <span style="font-weight:500;color:var(--kept-ink-muted);">· customer opted in</span></span>
+              </div>
+              <div style="font-size:13px;color:var(--kept-ink-muted);margin-top:10px;">State is shown by knob position and the word Off or On, not colour alone.</div>
+            </div>
+            <div style="background:#fff;border:1px solid var(--kept-border);border-radius:14px;padding:14px;">
+              <div style="font-size:14px;font-weight:800;margin-bottom:8px;">Example shop colours</div>
+              <div style="display:flex;gap:8px;">
+                <div style="flex:1;height:44px;border-radius:10px;background:#3B2A20;color:#FBF6EC;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;">#3B2A20</div>
+                <div style="flex:1;height:44px;border-radius:10px;background:#E8D3AE;color:#3B2A20;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;">#E8D3AE</div>
+              </div>
+              <div style="font-size:13px;color:var(--kept-ink-muted);margin-top:8px;">Alder &amp; Oat uses its own deep brown and oat. 9.34:1 between them.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="radii-row">
+        <div class="rad-box" style="border-radius:10px;">sm · 10px<div style="font-weight:400;color:var(--kept-ink-muted);">Inputs</div></div>
+        <div class="rad-box" style="border-radius:16px;box-shadow:var(--kept-shadow-sm);">md · 16px<div style="font-weight:400;color:var(--kept-ink-muted);">Cards</div></div>
+        <div class="rad-box" style="border-radius:24px;box-shadow:var(--kept-shadow-md);">lg · 24px<div style="font-weight:400;color:var(--kept-ink-muted);">Panels</div></div>
+        <div class="rad-box" style="border-radius:999px;">full · 999px<div style="font-weight:400;color:var(--kept-ink-muted);">Buttons</div></div>
+      </div>
+    </div>
+
+    <div class="panel" style="display:flex;flex-direction:column;gap:18px;">
+      <h2 class="panel-title" style="margin-bottom:0;">6. Wallet card component</h2>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:22px;align-items:start;">
+        <div style="background:#3B2A20;color:#FBF6EC;border-radius:20px;padding:16px;box-shadow:var(--kept-shadow-card);border:1px solid rgba(255,255,255,0.08);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:32px;height:32px;border-radius:9px;background:#E8D3AE;color:#3B2A20;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;">AO</div>
+        <div>
+          <div style="font-weight:700;font-size:15px;line-height:18px;">Alder & Oat</div>
+          <div style="font-size:12px;color:#E3D3C0;line-height:16px;">Soho, London</div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:12px;color:#E3D3C0;font-weight:600;">Stamps</div>
+        <div style="font-size:20px;font-weight:800;line-height:22px;color:#E8D3AE;">5/8</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;justify-items:center;background:rgba(255,255,255,0.04);border-radius:14px;padding:12px;margin-bottom:14px;">
+      <div style="width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</div><div style="width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</div><div style="width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</div><div style="width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</div><div style="width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</div><div style="width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1.5px solid rgba(255,255,255,0.22);color:rgba(255,255,255,0.55);">6</div><div style="width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1.5px solid rgba(255,255,255,0.22);color:rgba(255,255,255,0.55);">7</div><div style="width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1.5px dashed #E8D3AE;color:#E8D3AE;">★</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:14px;font-size:13px;">
+      <div>
+        <div style="color:#E3D3C0;font-size:12px;">Reward</div>
+        <div style="font-weight:600;">Free flat white</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="color:#E3D3C0;font-size:12px;">Member</div>
+        <div style="font-weight:600;">Hannah P.</div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;">
+      <div class="qr-box" style="padding:8px 10px;">
+        <svg width="84" height="84" viewBox="0 0 21 21" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="7" height="7" fill="#111612"/><rect x="1" y="1" width="5" height="5" fill="#ffffff"/><rect x="2" y="2" width="3" height="3" fill="#111612"/><rect x="14" y="0" width="7" height="7" fill="#111612"/><rect x="15" y="1" width="5" height="5" fill="#ffffff"/><rect x="16" y="2" width="3" height="3" fill="#111612"/><rect x="0" y="14" width="7" height="7" fill="#111612"/><rect x="1" y="15" width="5" height="5" fill="#ffffff"/><rect x="2" y="16" width="3" height="3" fill="#111612"/><rect x="8" y="0" width="1" height="1" fill="#111612"/><rect x="9" y="0" width="1" height="1" fill="#111612"/><rect x="10" y="0" width="1" height="1" fill="#111612"/><rect x="10" y="1" width="1" height="1" fill="#111612"/><rect x="9" y="2" width="1" height="1" fill="#111612"/><rect x="10" y="2" width="1" height="1" fill="#111612"/><rect x="8" y="3" width="1" height="1" fill="#111612"/><rect x="11" y="3" width="1" height="1" fill="#111612"/><rect x="12" y="3" width="1" height="1" fill="#111612"/><rect x="9" y="4" width="1" height="1" fill="#111612"/><rect x="10" y="4" width="1" height="1" fill="#111612"/><rect x="11" y="4" width="1" height="1" fill="#111612"/><rect x="11" y="5" width="1" height="1" fill="#111612"/><rect x="12" y="5" width="1" height="1" fill="#111612"/><rect x="8" y="6" width="1" height="1" fill="#111612"/><rect x="10" y="6" width="1" height="1" fill="#111612"/><rect x="12" y="6" width="1" height="1" fill="#111612"/><rect x="8" y="7" width="1" height="1" fill="#111612"/><rect x="10" y="7" width="1" height="1" fill="#111612"/><rect x="1" y="8" width="1" height="1" fill="#111612"/><rect x="6" y="8" width="1" height="1" fill="#111612"/><rect x="10" y="8" width="1" height="1" fill="#111612"/><rect x="11" y="8" width="1" height="1" fill="#111612"/><rect x="13" y="8" width="1" height="1" fill="#111612"/><rect x="15" y="8" width="1" height="1" fill="#111612"/><rect x="16" y="8" width="1" height="1" fill="#111612"/><rect x="17" y="8" width="1" height="1" fill="#111612"/><rect x="19" y="8" width="1" height="1" fill="#111612"/><rect x="0" y="9" width="1" height="1" fill="#111612"/><rect x="1" y="9" width="1" height="1" fill="#111612"/><rect x="2" y="9" width="1" height="1" fill="#111612"/><rect x="7" y="9" width="1" height="1" fill="#111612"/><rect x="8" y="9" width="1" height="1" fill="#111612"/><rect x="9" y="9" width="1" height="1" fill="#111612"/><rect x="10" y="9" width="1" height="1" fill="#111612"/><rect x="11" y="9" width="1" height="1" fill="#111612"/><rect x="16" y="9" width="1" height="1" fill="#111612"/><rect x="17" y="9" width="1" height="1" fill="#111612"/><rect x="19" y="9" width="1" height="1" fill="#111612"/><rect x="1" y="10" width="1" height="1" fill="#111612"/><rect x="4" y="10" width="1" height="1" fill="#111612"/><rect x="6" y="10" width="1" height="1" fill="#111612"/><rect x="7" y="10" width="1" height="1" fill="#111612"/><rect x="8" y="10" width="1" height="1" fill="#111612"/><rect x="11" y="10" width="1" height="1" fill="#111612"/><rect x="2" y="11" width="1" height="1" fill="#111612"/><rect x="3" y="11" width="1" height="1" fill="#111612"/><rect x="4" y="11" width="1" height="1" fill="#111612"/><rect x="5" y="11" width="1" height="1" fill="#111612"/><rect x="8" y="11" width="1" height="1" fill="#111612"/><rect x="10" y="11" width="1" height="1" fill="#111612"/><rect x="12" y="11" width="1" height="1" fill="#111612"/><rect x="15" y="11" width="1" height="1" fill="#111612"/><rect x="18" y="11" width="1" height="1" fill="#111612"/><rect x="1" y="12" width="1" height="1" fill="#111612"/><rect x="2" y="12" width="1" height="1" fill="#111612"/><rect x="5" y="12" width="1" height="1" fill="#111612"/><rect x="6" y="12" width="1" height="1" fill="#111612"/><rect x="7" y="12" width="1" height="1" fill="#111612"/><rect x="8" y="12" width="1" height="1" fill="#111612"/><rect x="14" y="12" width="1" height="1" fill="#111612"/><rect x="15" y="12" width="1" height="1" fill="#111612"/><rect x="17" y="12" width="1" height="1" fill="#111612"/><rect x="19" y="12" width="1" height="1" fill="#111612"/><rect x="13" y="13" width="1" height="1" fill="#111612"/><rect x="16" y="13" width="1" height="1" fill="#111612"/><rect x="18" y="13" width="1" height="1" fill="#111612"/><rect x="9" y="14" width="1" height="1" fill="#111612"/><rect x="11" y="14" width="1" height="1" fill="#111612"/><rect x="15" y="14" width="1" height="1" fill="#111612"/><rect x="16" y="14" width="1" height="1" fill="#111612"/><rect x="17" y="14" width="1" height="1" fill="#111612"/><rect x="19" y="14" width="1" height="1" fill="#111612"/><rect x="9" y="15" width="1" height="1" fill="#111612"/><rect x="10" y="15" width="1" height="1" fill="#111612"/><rect x="11" y="15" width="1" height="1" fill="#111612"/><rect x="15" y="15" width="1" height="1" fill="#111612"/><rect x="18" y="15" width="1" height="1" fill="#111612"/><rect x="19" y="15" width="1" height="1" fill="#111612"/><rect x="9" y="16" width="1" height="1" fill="#111612"/><rect x="11" y="16" width="1" height="1" fill="#111612"/><rect x="14" y="16" width="1" height="1" fill="#111612"/><rect x="15" y="16" width="1" height="1" fill="#111612"/><rect x="18" y="16" width="1" height="1" fill="#111612"/><rect x="19" y="16" width="1" height="1" fill="#111612"/><rect x="20" y="16" width="1" height="1" fill="#111612"/><rect x="11" y="17" width="1" height="1" fill="#111612"/><rect x="13" y="17" width="1" height="1" fill="#111612"/><rect x="14" y="17" width="1" height="1" fill="#111612"/><rect x="15" y="17" width="1" height="1" fill="#111612"/><rect x="16" y="17" width="1" height="1" fill="#111612"/><rect x="12" y="18" width="1" height="1" fill="#111612"/><rect x="14" y="18" width="1" height="1" fill="#111612"/><rect x="16" y="18" width="1" height="1" fill="#111612"/><rect x="19" y="18" width="1" height="1" fill="#111612"/><rect x="8" y="19" width="1" height="1" fill="#111612"/><rect x="11" y="19" width="1" height="1" fill="#111612"/><rect x="12" y="19" width="1" height="1" fill="#111612"/><rect x="14" y="19" width="1" height="1" fill="#111612"/><rect x="18" y="19" width="1" height="1" fill="#111612"/><rect x="19" y="19" width="1" height="1" fill="#111612"/><rect x="10" y="20" width="1" height="1" fill="#111612"/><rect x="12" y="20" width="1" height="1" fill="#111612"/><rect x="14" y="20" width="1" height="1" fill="#111612"/><rect x="15" y="20" width="1" height="1" fill="#111612"/><rect x="18" y="20" width="1" height="1" fill="#111612"/><rect x="20" y="20" width="1" height="1" fill="#111612"/></svg>
+        <div class="qr-code-text">K4M8TA</div>
+      </div>
+    </div>
+  </div>
+        <div style="display:grid;gap:16px;padding-top:4px;">
+          <div style="font-size:13px;font-weight:700;color:var(--kept-ink-muted);">Parts</div>
+          <div style="display:flex;gap:12px;align-items:flex-start;"><span style="flex-shrink:0;width:26px;height:26px;border-radius:99px;background:var(--kept-ink);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">1</span><div><div style="font-size:15px;font-weight:700;">Shop header</div><div style="font-size:14px;line-height:20px;color:var(--kept-ink-muted);">Logo tile, shop name and town in the shop's colours.</div></div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start;"><span style="flex-shrink:0;width:26px;height:26px;border-radius:99px;background:var(--kept-ink);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">2</span><div><div style="font-size:15px;font-weight:700;">Progress</div><div style="font-size:14px;line-height:20px;color:var(--kept-ink-muted);">Filled stamps, then numbered empty ones; the last spot is the reward.</div></div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start;"><span style="flex-shrink:0;width:26px;height:26px;border-radius:99px;background:var(--kept-ink);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">3</span><div><div style="font-size:15px;font-weight:700;">Reward and member</div><div style="font-size:14px;line-height:20px;color:var(--kept-ink-muted);">What a full card earns, and who the card belongs to.</div></div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start;"><span style="flex-shrink:0;width:26px;height:26px;border-radius:99px;background:var(--kept-ink);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">4</span><div><div style="font-size:15px;font-weight:700;">Member code</div><div style="font-size:14px;line-height:20px;color:var(--kept-ink-muted);">Scanned or typed at the counter with the 6-digit code.</div></div></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div style="background:#fff;border:1px solid var(--kept-border);border-radius:14px;padding:12px 14px;font-size:14px;line-height:20px;"><strong>Shop colours</strong><br><span style="color:var(--kept-ink-muted);">Each shop keeps its own background and accent. Kept's green is never used on a shop's card.</span></div>
+        <div style="background:#fff;border:1px solid var(--kept-border);border-radius:14px;padding:12px 14px;font-size:14px;line-height:20px;"><strong>Wallets</strong><br><span style="color:var(--kept-ink-muted);">The same card is saved to Apple Wallet or Google Wallet from the customer card page.</span></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

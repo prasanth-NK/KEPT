@@ -1,0 +1,100 @@
+[
+  {
+    "html": "/workspace/kept-design/mockups/html/20-counter-tablet-ready.html",
+    "png": "/workspace/kept-design/mockups/png/20-counter-tablet-ready.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/30-counter-phone-ready.html",
+    "png": "/workspace/kept-design/mockups/png/30-counter-phone-ready.png",
+    "width": 390,
+    "height": 1500,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/21-counter-tablet-found.html",
+    "png": "/workspace/kept-design/mockups/png/21-counter-tablet-found.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/31-counter-phone-found.html",
+    "png": "/workspace/kept-design/mockups/png/31-counter-phone-found.png",
+    "width": 390,
+    "height": 1500,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/22-counter-tablet-added.html",
+    "png": "/workspace/kept-design/mockups/png/22-counter-tablet-added.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/32-counter-phone-added.html",
+    "png": "/workspace/kept-design/mockups/png/32-counter-phone-added.png",
+    "width": 390,
+    "height": 1500,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/23-counter-tablet-reward.html",
+    "png": "/workspace/kept-design/mockups/png/23-counter-tablet-reward.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/33-counter-phone-reward.html",
+    "png": "/workspace/kept-design/mockups/png/33-counter-phone-reward.png",
+    "width": 390,
+    "height": 1500,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/24-counter-tablet-empty.html",
+    "png": "/workspace/kept-design/mockups/png/24-counter-tablet-empty.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/34-counter-phone-empty.html",
+    "png": "/workspace/kept-design/mockups/png/34-counter-phone-empty.png",
+    "width": 390,
+    "height": 1500,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/25-counter-tablet-loading.html",
+    "png": "/workspace/kept-design/mockups/png/25-counter-tablet-loading.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/35-counter-phone-loading.html",
+    "png": "/workspace/kept-design/mockups/png/35-counter-phone-loading.png",
+    "width": 390,
+    "height": 1500,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/26-counter-tablet-error.html",
+    "png": "/workspace/kept-design/mockups/png/26-counter-tablet-error.png",
+    "width": 1024,
+    "height": 768,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/36-counter-phone-error.html",
+    "png": "/workspace/kept-design/mockups/png/36-counter-phone-error.png",
+    "width": 390,
+    "height": 1500,
+    "scale": 2
+  }
+]

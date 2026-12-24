@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Guided Signup Phone</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../base.css">
+<style>
+  body { width: 390px; height: 844px; background: var(--kept-surface); display: flex; flex-direction: column; }
+  .sp-top { height: 58px; padding: 0 18px; background: #fff; border-bottom: 1px solid var(--kept-border); display: flex; align-items: center; justify-content: space-between; }
+  .sp-body { flex: 1; padding: 18px 20px 24px; display: flex; flex-direction: column; justify-content: space-between; }
+  .chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; background: #fff; border: 1.5px solid var(--kept-border-strong); font-size: 14px; font-weight: 600; }
+  .chip-active { background: var(--kept-ink); color: #fff; border-color: var(--kept-ink); }
+</style>
+</head>
+<body>
+  <header class="sp-top">
+    <span class="kept-brand" style="font-size:18px;"><span class="kept-mark kept-mark-sm" aria-hidden="true"></span><span>Kept.</span></span>
+    <span style="font-size:14px;font-weight:600;color:var(--kept-ink-muted);">Step 2 of 4</span>
+  </header>
+  <div style="height:4px;background:var(--kept-border);"><div style="width:50%;height:100%;background:var(--kept-ink);"></div></div>
+
+  <main class="sp-body">
+    <div>
+      <div style="background:#3B2A20;color:#FBF6EC;border-radius:18px;padding:16px 18px;margin-bottom:22px;box-shadow:var(--kept-shadow-md);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:9px;">
+            <span style="width:28px;height:28px;border-radius:8px;background:#E8D3AE;color:#3B2A20;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;">AO</span>
+            <span style="font-weight:700;font-size:15px;">Alder &amp; Oat</span>
+          </div>
+          <span style="font-weight:800;color:#E8D3AE;font-size:15px;">3/8 stamps</span>
+        </div>
+        <div style="display:flex;gap:7px;margin-bottom:12px;">
+          <span style="flex:1;height:24px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</span><span style="flex:1;height:24px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</span><span style="flex:1;height:24px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</span><span style="flex:1;height:24px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1.5px solid rgba(251,246,236,0.3);color:#E3D3C0;">4</span><span style="flex:1;height:24px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1.5px solid rgba(251,246,236,0.3);color:#E3D3C0;">5</span><span style="flex:1;height:24px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1.5px solid rgba(251,246,236,0.3);color:#E3D3C0;">6</span><span style="flex:1;height:24px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1.5px solid rgba(251,246,236,0.3);color:#E3D3C0;">7</span><span style="flex:1;height:24px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1.5px solid rgba(251,246,236,0.3);color:#E3D3C0;">8</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;">
+          <span style="color:#E3D3C0;">Reward: <strong style="color:#FBF6EC;">Free flat white</strong></span>
+          <span style="color:#E3D3C0;">Live preview</span>
+        </div>
+      </div>
+
+      <h1 style="margin:0 0 8px;font-size:28px;line-height:32px;letter-spacing:-0.03em;"><span class="w-light">What do regulars earn</span> <span class="w-heavy">on a full card?</span></h1>
+      <p style="margin:0 0 18px;font-size:16px;color:var(--kept-ink-muted);">Updates your card live. Editable any time.</p>
+
+      <label class="field-label">Reward on card</label>
+      <div class="input input-focus" style="margin-bottom:14px;">Free flat white</div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;">
+        <span class="chip chip-active">Free flat white</span>
+        <span class="chip">Free loaf</span>
+        <span class="chip">£5 off trim</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--kept-border);border-radius:14px;padding:12px 14px;">
+        <div>
+          <div style="font-weight:700;font-size:15px;">Stamps needed</div>
+          <div style="font-size:13px;color:var(--kept-ink-muted);">How many stamps fill the card</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="width:44px;height:44px;border-radius:99px;border:1.5px solid var(--kept-border-strong);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">−</span>
+          <span style="font-size:18px;font-weight:800;min-width:22px;text-align:center;">8</span>
+          <span style="width:44px;height:44px;border-radius:99px;border:1.5px solid var(--kept-border-strong);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">+</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:10px;padding-top:16px;">
+      <span class="btn btn-secondary btn-lg">← Back</span>
+      <span class="btn btn-primary btn-lg" style="width:100%;">Continue →</span>
+    </div>
+  </main>
+</body>
+</html>

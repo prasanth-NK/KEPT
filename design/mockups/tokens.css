@@ -1,0 +1,122 @@
+/* ==========================================================================
+   KEPT Design System Tokens (Redesign)
+   Single source of truth used by all mockups and ready to replace :root in
+   /workspace/repos/KEPT/src/app/globals.css once approved.
+
+   Mapping from current globals.css (--ds-*) -> new tokens (--kept-*):
+   --------------------------------------------------------------------------
+   --ds-bg (#f5f1e4 warm cream)       -> --kept-bg (#ffffff) + --kept-surface (#f4f5f1)
+   --ds-surface (#ffffff)             -> --kept-surface-raised (#ffffff)
+   --ds-surface-sunken (#e0dbce)      -> --kept-surface-sunken (#eaebe5)
+   --ds-border (#d5d5d4)              -> --kept-border (#e2e4de)
+   --ds-border-input (#80827f)        -> --kept-border-input (#8b908a)
+   --ds-text (#2c2e2a)                -> --kept-ink (#111612)
+   --ds-text-muted (#66685f)          -> --kept-ink-muted (#525853)
+   --ds-accent (#8ed462)              -> --kept-green (#78d64b)
+   --ds-accent-hover (#7ac74e)        -> --kept-green-hover (#65c438)
+   --ds-on-accent (#2c2e2a)           -> --kept-on-green (#111612)
+   --ds-focus-ring (#2c2e2a)          -> --kept-focus-ring (#111612)
+   --ds-danger (#b42318)              -> --kept-danger (#b42318)
+   --ds-danger-bg (#fbe9e6)           -> --kept-danger-bg (#fef0ee)
+   --ds-success (#1f6b3c)             -> --kept-success (#165e30)
+   --ds-success-bg (#e5f4e8)          -> --kept-success-bg (#e6f5ea)
+   --ds-warning (#7a4a00)             -> --kept-warning (#7a4600)
+   --ds-warning-bg (#fff0c9)          -> --kept-warning-bg (#fff3d6)
+   --ds-font-ui / --ds-font-display   -> --kept-font-sans ("Figtree", ...)
+   --ds-font-mono                     -> --kept-font-mono ("IBM Plex Mono", ...)
+   --ds-radius-sm/md/lg/full          -> --kept-radius-sm (10px), md (16px), lg (24px), full (999px)
+   --ds-shadow-sm/md/pass             -> --kept-shadow-sm, md, card (restrained elevation)
+   ========================================================================== */
+
+:root {
+  /* Colour palette — white base, soft neutral sections, near-black ink, strong green */
+  --kept-bg: #ffffff;
+  --kept-surface: #f4f5f1;
+  --kept-surface-raised: #ffffff;
+  --kept-surface-sunken: #eaebe5;
+
+  --kept-ink: #111612;           /* 18.30:1 on white, 16.72:1 on surface (AAA) */
+  --kept-ink-muted: #525853;     /* 7.29:1 on white, 6.66:1 on surface (AA/AAA) */
+  --kept-ink-on-dark: #ffffff;   /* 18.30:1 on ink (AAA) */
+  --kept-muted-on-dark: #b2b8b3; /* 9.06:1 on ink (AAA) */
+
+  /* Brand green — developed from KEPT's #8ed462. Dark ink on green; never green text on white. */
+  --kept-green: #78d64b;         /* 10.04:1 with --kept-ink (AAA) */
+  --kept-green-hover: #65c438;   /* 8.29:1 with --kept-ink (AAA) */
+  --kept-green-soft: #eaf8e2;
+  --kept-on-green: #111612;
+
+  /* Example shop palette (Alder & Oat) — shop branding is separate from the product green.
+     Real shops keep their own colours from shop settings. */
+  --shop-deep: #3b2a20;        /* 9.34:1 with --shop-oat, 12.68:1 with --shop-cream (AAA) */
+  --shop-oat: #e8d3ae;         /* stamps, logo tile, accents on deep */
+  --shop-oat-soft: #f3e8d6;    /* soft badge background, deep text 11.26:1 */
+  --shop-cream: #fbf6ec;       /* text on deep */
+  --shop-muted: #e3d3c0;       /* secondary text on deep, 9.33:1 (AAA) */
+
+  /* Borders & focus */
+  --kept-border: #e2e4de;
+  --kept-border-strong: #c8ccc3;
+  --kept-border-input: #8b908a;
+  --kept-focus-ring: #111612;
+
+  /* Semantic status (always paired with icon + text, never colour alone) */
+  --kept-success: #165e30;       /* 6.95:1 on success-bg (AA) */
+  --kept-success-bg: #e6f5ea;
+  --kept-danger: #b42318;        /* 5.92:1 on danger-bg, 6.57:1 on white (AA) */
+  --kept-danger-bg: #fef0ee;
+  --kept-warning: #7a4600;       /* 7.04:1 on warning-bg (AAA) */
+  --kept-warning-bg: #fff3d6;
+
+  /* Typography — Figtree (open-source, weights 300–900) + IBM Plex Mono */
+  --kept-font-sans: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --kept-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale (minimum 13px supporting, 16px body on phones) */
+  --kept-text-xs: 13px;
+  --kept-leading-xs: 18px;
+  --kept-text-sm: 14px;
+  --kept-leading-sm: 20px;
+  --kept-text-base: 16px;
+  --kept-leading-base: 24px;
+  --kept-text-lg: 19px;
+  --kept-leading-lg: 26px;
+  --kept-text-xl: 26px;
+  --kept-leading-xl: 32px;
+  --kept-text-2xl: 38px;
+  --kept-leading-2xl: 42px;
+  --kept-text-display: 64px;
+  --kept-leading-display: 66px;
+
+  /* Spacing scale (4px base) */
+  --kept-space-1: 4px;
+  --kept-space-2: 8px;
+  --kept-space-3: 12px;
+  --kept-space-4: 16px;
+  --kept-space-5: 20px;
+  --kept-space-6: 24px;
+  --kept-space-8: 32px;
+  --kept-space-10: 40px;
+  --kept-space-12: 48px;
+  --kept-space-16: 64px;
+  --kept-space-20: 80px;
+
+  /* Consistent radius scale */
+  --kept-radius-sm: 10px;
+  --kept-radius-md: 16px;
+  --kept-radius-lg: 24px;
+  --kept-radius-xl: 32px;
+  --kept-radius-full: 999px;
+
+  /* Restrained shadows */
+  --kept-shadow-sm: 0 1px 2px rgba(17, 22, 18, 0.05);
+  --kept-shadow-md: 0 6px 20px rgba(17, 22, 18, 0.07), 0 1px 3px rgba(17, 22, 18, 0.04);
+  --kept-shadow-card: 0 18px 42px rgba(17, 22, 18, 0.12), 0 2px 6px rgba(17, 22, 18, 0.05);
+
+  /* Touch targets */
+  --kept-touch: 44px;
+  --kept-touch-counter: 56px;
+
+  /* Layout */
+  --kept-max-width: 1200px;
+}

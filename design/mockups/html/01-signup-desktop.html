@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Guided Signup Desktop</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../base.css">
+<style>
+  body { width: 1440px; height: 860px; background: var(--kept-surface); display: flex; flex-direction: column; }
+  .s-top { height: 74px; padding: 0 48px; background: #fff; border-bottom: 1px solid var(--kept-border); display: flex; align-items: center; justify-content: space-between; }
+  .s-main { flex: 1; max-width: 1120px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 64px; align-items: center; padding: 0 32px; }
+  .prog { height: 6px; background: var(--kept-border); border-radius: 99px; overflow: hidden; margin-bottom: 22px; }
+  .prog-fill { height: 100%; width: 50%; background: var(--kept-ink); border-radius: 99px; }
+  .chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #fff; border: 1.5px solid var(--kept-border-strong); font-size: 14px; font-weight: 600; color: var(--kept-ink); }
+  .chip-active { background: var(--kept-ink); color: #fff; border-color: var(--kept-ink); }
+</style>
+</head>
+<body>
+  <header class="s-top">
+    <span class="kept-brand"><span class="kept-mark" aria-hidden="true"></span><span>Kept.</span></span>
+    <div style="font-size:14px;color:var(--kept-ink-muted);font-weight:600;">Step 2 of 4 · Reward setup</div>
+    <div style="font-size:14px;color:var(--kept-ink-muted);">Already have a shop? <strong style="color:var(--kept-ink);text-decoration:underline;">Sign in</strong></div>
+  </header>
+
+  <main class="s-main">
+    <div>
+      <div class="prog"><div class="prog-fill"></div></div>
+      <div style="font-size:14px;font-weight:600;color:var(--kept-ink-muted);margin-bottom:10px;">Question 2 of 4 · Stamps card</div>
+      <h1 style="margin:0 0 14px;font-size:44px;line-height:48px;letter-spacing:-0.03em;">
+        <span class="w-light">What do regulars earn</span><br>
+        <span class="w-heavy">on a full card?</span>
+      </h1>
+      <p style="margin:0 0 26px;font-size:17px;color:var(--kept-ink-muted);">Your live wallet card updates as you type. You can change this any time later.</p>
+
+      <label class="field-label" style="font-size:15px;">Reward text on card</label>
+      <div class="input input-focus" style="font-size:18px;min-height:56px;padding:14px 18px;margin-bottom:14px;">Free flat white</div>
+
+      <div style="font-size:13px;font-weight:600;color:var(--kept-ink-muted);margin-bottom:10px;">Popular UK shop rewards</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px;">
+        <span class="chip chip-active">Free flat white</span>
+        <span class="chip">Free sourdough loaf</span>
+        <span class="chip">£5 off a trim</span>
+        <span class="chip">Free pastry</span>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--kept-border);border-radius:14px;padding:14px 18px;margin-bottom:30px;">
+        <div>
+          <div style="font-weight:700;font-size:15px;">Stamps needed</div>
+          <div style="font-size:13px;color:var(--kept-ink-muted);">How many stamps fill the card</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="width:44px;height:44px;border-radius:99px;border:1.5px solid var(--kept-border-strong);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">−</span>
+          <span style="font-size:20px;font-weight:800;min-width:28px;text-align:center;">8</span>
+          <span style="width:44px;height:44px;border-radius:99px;border:1.5px solid var(--kept-border-strong);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">+</span>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="btn btn-secondary btn-lg">← Back</span>
+        <span class="btn btn-primary btn-lg" style="min-width:210px;">Continue →</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;align-items:center;">
+      <div style="width:350px;">
+        <div style="background:#3B2A20;color:#FBF6EC;border-radius:20px;padding:22px;box-shadow:var(--kept-shadow-card);border:1px solid rgba(255,255,255,0.08);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:32px;height:32px;border-radius:9px;background:#E8D3AE;color:#3B2A20;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;">AO</div>
+        <div>
+          <div style="font-weight:700;font-size:15px;line-height:18px;">Alder & Oat</div>
+          <div style="font-size:12px;color:#E3D3C0;line-height:16px;">Soho, London</div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:12px;color:#E3D3C0;font-weight:600;">Stamps</div>
+        <div style="font-size:20px;font-weight:800;line-height:22px;color:#E8D3AE;">3/8</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center;background:rgba(255,255,255,0.04);border-radius:14px;padding:14px;margin-bottom:18px;">
+      <div style="width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</div><div style="width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</div><div style="width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:#E8D3AE;color:#3B2A20;">✓</div><div style="width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:1.5px solid rgba(255,255,255,0.22);color:rgba(255,255,255,0.55);">4</div><div style="width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:1.5px solid rgba(255,255,255,0.22);color:rgba(255,255,255,0.55);">5</div><div style="width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:1.5px solid rgba(255,255,255,0.22);color:rgba(255,255,255,0.55);">6</div><div style="width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:1.5px solid rgba(255,255,255,0.22);color:rgba(255,255,255,0.55);">7</div><div style="width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:1.5px dashed #E8D3AE;color:#E8D3AE;">★</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:18px;font-size:13px;">
+      <div>
+        <div style="color:#E3D3C0;font-size:12px;">Reward</div>
+        <div style="font-weight:600;">Free flat white</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="color:#E3D3C0;font-size:12px;">Member</div>
+        <div style="font-weight:600;">Hannah P.</div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;">
+      <div class="qr-box" style="padding:8px 10px;">
+        <svg width="96" height="96" viewBox="0 0 21 21" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="7" height="7" fill="#111612"/><rect x="1" y="1" width="5" height="5" fill="#ffffff"/><rect x="2" y="2" width="3" height="3" fill="#111612"/><rect x="14" y="0" width="7" height="7" fill="#111612"/><rect x="15" y="1" width="5" height="5" fill="#ffffff"/><rect x="16" y="2" width="3" height="3" fill="#111612"/><rect x="0" y="14" width="7" height="7" fill="#111612"/><rect x="1" y="15" width="5" height="5" fill="#ffffff"/><rect x="2" y="16" width="3" height="3" fill="#111612"/><rect x="8" y="0" width="1" height="1" fill="#111612"/><rect x="9" y="0" width="1" height="1" fill="#111612"/><rect x="10" y="0" width="1" height="1" fill="#111612"/><rect x="10" y="1" width="1" height="1" fill="#111612"/><rect x="9" y="2" width="1" height="1" fill="#111612"/><rect x="10" y="2" width="1" height="1" fill="#111612"/><rect x="8" y="3" width="1" height="1" fill="#111612"/><rect x="11" y="3" width="1" height="1" fill="#111612"/><rect x="12" y="3" width="1" height="1" fill="#111612"/><rect x="9" y="4" width="1" height="1" fill="#111612"/><rect x="10" y="4" width="1" height="1" fill="#111612"/><rect x="11" y="4" width="1" height="1" fill="#111612"/><rect x="11" y="5" width="1" height="1" fill="#111612"/><rect x="12" y="5" width="1" height="1" fill="#111612"/><rect x="8" y="6" width="1" height="1" fill="#111612"/><rect x="10" y="6" width="1" height="1" fill="#111612"/><rect x="12" y="6" width="1" height="1" fill="#111612"/><rect x="8" y="7" width="1" height="1" fill="#111612"/><rect x="10" y="7" width="1" height="1" fill="#111612"/><rect x="1" y="8" width="1" height="1" fill="#111612"/><rect x="6" y="8" width="1" height="1" fill="#111612"/><rect x="10" y="8" width="1" height="1" fill="#111612"/><rect x="11" y="8" width="1" height="1" fill="#111612"/><rect x="13" y="8" width="1" height="1" fill="#111612"/><rect x="15" y="8" width="1" height="1" fill="#111612"/><rect x="16" y="8" width="1" height="1" fill="#111612"/><rect x="17" y="8" width="1" height="1" fill="#111612"/><rect x="19" y="8" width="1" height="1" fill="#111612"/><rect x="0" y="9" width="1" height="1" fill="#111612"/><rect x="1" y="9" width="1" height="1" fill="#111612"/><rect x="2" y="9" width="1" height="1" fill="#111612"/><rect x="7" y="9" width="1" height="1" fill="#111612"/><rect x="8" y="9" width="1" height="1" fill="#111612"/><rect x="9" y="9" width="1" height="1" fill="#111612"/><rect x="10" y="9" width="1" height="1" fill="#111612"/><rect x="11" y="9" width="1" height="1" fill="#111612"/><rect x="16" y="9" width="1" height="1" fill="#111612"/><rect x="17" y="9" width="1" height="1" fill="#111612"/><rect x="19" y="9" width="1" height="1" fill="#111612"/><rect x="1" y="10" width="1" height="1" fill="#111612"/><rect x="4" y="10" width="1" height="1" fill="#111612"/><rect x="6" y="10" width="1" height="1" fill="#111612"/><rect x="7" y="10" width="1" height="1" fill="#111612"/><rect x="8" y="10" width="1" height="1" fill="#111612"/><rect x="11" y="10" width="1" height="1" fill="#111612"/><rect x="2" y="11" width="1" height="1" fill="#111612"/><rect x="3" y="11" width="1" height="1" fill="#111612"/><rect x="4" y="11" width="1" height="1" fill="#111612"/><rect x="5" y="11" width="1" height="1" fill="#111612"/><rect x="8" y="11" width="1" height="1" fill="#111612"/><rect x="10" y="11" width="1" height="1" fill="#111612"/><rect x="12" y="11" width="1" height="1" fill="#111612"/><rect x="15" y="11" width="1" height="1" fill="#111612"/><rect x="18" y="11" width="1" height="1" fill="#111612"/><rect x="1" y="12" width="1" height="1" fill="#111612"/><rect x="2" y="12" width="1" height="1" fill="#111612"/><rect x="5" y="12" width="1" height="1" fill="#111612"/><rect x="6" y="12" width="1" height="1" fill="#111612"/><rect x="7" y="12" width="1" height="1" fill="#111612"/><rect x="8" y="12" width="1" height="1" fill="#111612"/><rect x="14" y="12" width="1" height="1" fill="#111612"/><rect x="15" y="12" width="1" height="1" fill="#111612"/><rect x="17" y="12" width="1" height="1" fill="#111612"/><rect x="19" y="12" width="1" height="1" fill="#111612"/><rect x="13" y="13" width="1" height="1" fill="#111612"/><rect x="16" y="13" width="1" height="1" fill="#111612"/><rect x="18" y="13" width="1" height="1" fill="#111612"/><rect x="9" y="14" width="1" height="1" fill="#111612"/><rect x="11" y="14" width="1" height="1" fill="#111612"/><rect x="15" y="14" width="1" height="1" fill="#111612"/><rect x="16" y="14" width="1" height="1" fill="#111612"/><rect x="17" y="14" width="1" height="1" fill="#111612"/><rect x="19" y="14" width="1" height="1" fill="#111612"/><rect x="9" y="15" width="1" height="1" fill="#111612"/><rect x="10" y="15" width="1" height="1" fill="#111612"/><rect x="11" y="15" width="1" height="1" fill="#111612"/><rect x="15" y="15" width="1" height="1" fill="#111612"/><rect x="18" y="15" width="1" height="1" fill="#111612"/><rect x="19" y="15" width="1" height="1" fill="#111612"/><rect x="9" y="16" width="1" height="1" fill="#111612"/><rect x="11" y="16" width="1" height="1" fill="#111612"/><rect x="14" y="16" width="1" height="1" fill="#111612"/><rect x="15" y="16" width="1" height="1" fill="#111612"/><rect x="18" y="16" width="1" height="1" fill="#111612"/><rect x="19" y="16" width="1" height="1" fill="#111612"/><rect x="20" y="16" width="1" height="1" fill="#111612"/><rect x="11" y="17" width="1" height="1" fill="#111612"/><rect x="13" y="17" width="1" height="1" fill="#111612"/><rect x="14" y="17" width="1" height="1" fill="#111612"/><rect x="15" y="17" width="1" height="1" fill="#111612"/><rect x="16" y="17" width="1" height="1" fill="#111612"/><rect x="12" y="18" width="1" height="1" fill="#111612"/><rect x="14" y="18" width="1" height="1" fill="#111612"/><rect x="16" y="18" width="1" height="1" fill="#111612"/><rect x="19" y="18" width="1" height="1" fill="#111612"/><rect x="8" y="19" width="1" height="1" fill="#111612"/><rect x="11" y="19" width="1" height="1" fill="#111612"/><rect x="12" y="19" width="1" height="1" fill="#111612"/><rect x="14" y="19" width="1" height="1" fill="#111612"/><rect x="18" y="19" width="1" height="1" fill="#111612"/><rect x="19" y="19" width="1" height="1" fill="#111612"/><rect x="10" y="20" width="1" height="1" fill="#111612"/><rect x="12" y="20" width="1" height="1" fill="#111612"/><rect x="14" y="20" width="1" height="1" fill="#111612"/><rect x="15" y="20" width="1" height="1" fill="#111612"/><rect x="18" y="20" width="1" height="1" fill="#111612"/><rect x="20" y="20" width="1" height="1" fill="#111612"/></svg>
+        <div class="qr-code-text">K4M8TA</div>
+      </div>
+    </div>
+  </div>
+      </div>
+      <div style="margin-top:18px;text-align:center;font-size:14px;color:var(--kept-ink-muted);">
+        <strong style="color:var(--kept-ink);">Live preview</strong> — example shop data.<br>Works in Apple Wallet and Google Wallet.
+      </div>
+    </div>
+  </main>
+</body>
+</html>

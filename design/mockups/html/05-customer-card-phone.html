@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Customer Card Phone</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../base.css">
+<style>
+  body { width: 390px; background: var(--kept-surface); padding: 18px 16px 32px; font-size: 16px; }
+  .cc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding: 0 4px; }
+  .hero-code { background: #3B2A20; color: #FBF6EC; border-radius: 24px; padding: 22px 20px; margin-bottom: 14px; box-shadow: var(--kept-shadow-card); }
+  .card-box { background: #fff; border: 1px solid var(--kept-border); border-radius: 22px; padding: 20px; margin-bottom: 14px; }
+  .quiet-box { background: #ECEEE8; border: 1px solid var(--kept-border); border-radius: 20px; padding: 18px; margin-bottom: 12px; }
+  .toggle-track { width: 52px; height: 32px; border-radius: 99px; background: #D9DCD5; padding: 3px; display: flex; justify-content: flex-start; align-items: center; flex-shrink: 0; border: 1.5px solid var(--kept-border-input); }
+  .toggle-knob { width: 24px; height: 24px; border-radius: 99px; background: #525853; }
+</style>
+</head>
+<body>
+  <header class="cc-head">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="width:34px;height:34px;border-radius:10px;background:#E8D3AE;color:#3B2A20;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;">AO</span>
+      <div>
+        <div style="font-weight:800;font-size:17px;line-height:20px;">Alder &amp; Oat</div>
+        <div style="font-size:13px;color:var(--kept-ink-muted);">Example member card</div>
+      </div>
+    </div>
+    <span class="badge badge-neutral mono" style="font-size:13px;">K4M8TA</span>
+  </header>
+
+  <!-- 1. Hero Live Check-In Code -->
+  <section class="hero-code">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <span style="font-size:13px;font-weight:700;color:#E8D3AE;display:flex;align-items:center;gap:7px;">
+        <span style="width:8px;height:8px;border-radius:99px;background:#E8D3AE;"></span>
+        Live check-in code
+      </span>
+      <span style="font-size:13px;color:#E3D3C0;">Show at counter</span>
+    </div>
+    <div class="mono" style="font-size:48px;font-weight:700;letter-spacing:0.08em;text-align:center;line-height:54px;margin:8px 0 18px;">224 957</div>
+    <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.14);overflow:hidden;margin-bottom:10px;">
+      <div style="width:68%;height:100%;background:#E8D3AE;border-radius:99px;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#E3D3C0;">
+      <span>Refreshes in 14s</span>
+      <span style="background:rgba(255,255,255,0.1);color:#fff;padding:7px 14px;border-radius:99px;font-weight:600;font-size:13px;">Show QR code</span>
+    </div>
+  </section>
+
+  <!-- 2. Progress & Reward -->
+  <section class="card-box">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;">
+      <div>
+        <div style="font-size:14px;color:var(--kept-ink-muted);font-weight:600;">Hannah Patel</div>
+        <div style="font-size:28px;font-weight:800;line-height:32px;letter-spacing:-0.02em;">3 <span style="font-size:17px;font-weight:500;color:var(--kept-ink-muted);">of 8 stamps</span></div>
+      </div>
+      <span class="badge" style="background:#F3E8D6;color:#3B2A20;">5 to go</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:16px;">
+      <div style="height:34px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:#E8D3AE;color:#3B2A20;border:1.5px solid #E8D3AE;">✓</div><div style="height:34px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:#E8D3AE;color:#3B2A20;border:1.5px solid #E8D3AE;">✓</div><div style="height:34px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:#E8D3AE;color:#3B2A20;border:1.5px solid #E8D3AE;">✓</div><div style="height:34px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:1.5px solid var(--kept-border-strong);color:var(--kept-ink-muted);">4</div><div style="height:34px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:1.5px solid var(--kept-border-strong);color:var(--kept-ink-muted);">5</div><div style="height:34px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:1.5px solid var(--kept-border-strong);color:var(--kept-ink-muted);">6</div><div style="height:34px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:1.5px solid var(--kept-border-strong);color:var(--kept-ink-muted);">7</div><div style="height:34px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:1.5px dashed #111612;color:#111612;">★</div>
+    </div>
+    <div style="background:var(--kept-surface);border-radius:14px;padding:12px 14px;margin-bottom:16px;font-size:15px;">
+      <span style="color:var(--kept-ink-muted);">Next reward:</span> <strong>Free flat white</strong>
+    </div>
+    <span class="btn" style="width:100%;min-height:48px;font-size:15px;background:#3B2A20;color:#FBF6EC;">Add to Apple Wallet</span>
+  </section>
+
+  <!-- 3. Quieter secondary items -->
+  <div style="font-size:13px;font-weight:700;color:var(--kept-ink-muted);margin:18px 4px 10px;">Preferences &amp; activity</div>
+
+  <!-- Marketing messages opt-out -->
+  <section class="card-box" style="padding:18px;margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <span style="font-weight:800;font-size:16px;">Marketing messages</span>
+        </div>
+        <div style="font-size:14px;line-height:20px;color:var(--kept-ink-muted);">
+          Off: Alder &amp; Oat won&rsquo;t send you offers, news or rating requests. You can change this at any time.
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div class="toggle-track" role="switch" aria-checked="false"><div class="toggle-knob"></div></div>
+        <span style="font-size:13px;font-weight:700;color:var(--kept-ink);">Off</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="quiet-box">
+    <div style="font-weight:700;font-size:15px;margin-bottom:10px;">Recent visits</div>
+    <div style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid var(--kept-border);">
+      <span>+1 stamp · Soho</span><span style="color:var(--kept-ink-muted);">24 Dec 2026</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid var(--kept-border);">
+      <span>+1 stamp · Soho</span><span style="color:var(--kept-ink-muted);">19 Dec 2026</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0 0;">
+      <span>Joined card</span><span style="color:var(--kept-ink-muted);">12 Dec 2026</span>
+    </div>
+  </section>
+
+  <div style="text-align:center;font-size:13px;color:var(--kept-ink-muted);margin-top:16px;">
+    Alder &amp; Oat · 14 Berwick St, Soho · Powered by Kept.
+  </div>
+</body>
+</html>

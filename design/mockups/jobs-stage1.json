@@ -1,0 +1,79 @@
+[
+  {
+    "html": "/workspace/kept-design/mockups/html/00-shared-pieces.html",
+    "png": "/workspace/kept-design/mockups/png/00-shared-pieces.png",
+    "width": 1440,
+    "height": 1654,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/01-signup-desktop.html",
+    "png": "/workspace/kept-design/mockups/png/01-signup-desktop.png",
+    "width": 1440,
+    "height": 860,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/02-signup-phone.html",
+    "png": "/workspace/kept-design/mockups/png/02-signup-phone.png",
+    "width": 390,
+    "height": 844,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/03-setup-checklist.html",
+    "png": "/workspace/kept-design/mockups/png/03-setup-checklist.png",
+    "width": 1440,
+    "height": 840,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/04-signup-states.html",
+    "png": "/workspace/kept-design/mockups/png/04-signup-states.png",
+    "width": 1440,
+    "height": 680,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/05-customer-card-phone.html",
+    "png": "/workspace/kept-design/mockups/png/05-customer-card-phone.png",
+    "width": 390,
+    "height": 1030,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/06-rating-phone-step.html",
+    "png": "/workspace/kept-design/mockups/png/06-rating-phone-step.png",
+    "width": 390,
+    "height": 780,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/07-rating-phone-thanks-low.html",
+    "png": "/workspace/kept-design/mockups/png/07-rating-phone-thanks-low.png",
+    "width": 390,
+    "height": 780,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/07b-rating-phone-thanks-no-google.html",
+    "png": "/workspace/kept-design/mockups/png/07b-rating-phone-thanks-no-google.png",
+    "width": 390,
+    "height": 780,
+    "scale": 2
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/08-pricing-desktop.html",
+    "png": "/workspace/kept-design/mockups/png/08-pricing-desktop.png",
+    "width": 1440,
+    "height": 1190,
+    "scale": 1
+  },
+  {
+    "html": "/workspace/kept-design/mockups/html/09-pricing-phone.html",
+    "png": "/workspace/kept-design/mockups/png/09-pricing-phone.png",
+    "width": 390,
+    "height": 1340,
+    "scale": 2
+  }
+]
