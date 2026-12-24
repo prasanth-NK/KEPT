@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import type { CardRow } from "@/lib/pass/types";
 import { markBirthdayYear, markSecondVisitBooster, markWinback } from "@/lib/repo";
 import { serverBaseUrl } from "@/lib/request";
-import { allShops, type Shop } from "@/lib/shops";
+import { allShops, getShop, type Shop } from "@/lib/shops";
 import { deliverBonus, deliverMessage } from "./deliver";
 import { shopDate } from "./quiet";
 
@@ -165,8 +165,13 @@ async function sendSecondVisitBoosters(
   return { sent, skipped };
 }
 
-export async function runAutomations(now = Date.now()): Promise<AutomationResult> {
-  const shops = await allShops();
+/**
+ * Run the birthday, win-back and second-visit checks. With no shop, every shop
+ * is checked; the background timer uses that. With a shop id, only that shop
+ * is checked and the counts are for that shop alone.
+ */
+export async function runAutomations(now = Date.now(), shopId?: string): Promise<AutomationResult> {
+  const shops = shopId ? [await getShop(shopId)].filter((shop): shop is Shop => shop !== null) : await allShops();
   let birthdays = 0;
   let winbacks = 0;
   let secondVisits = 0;

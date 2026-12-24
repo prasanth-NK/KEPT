@@ -9,6 +9,7 @@ import MemberCode from "@/components/MemberCode";
 import ScratchMilestone from "@/components/ScratchMilestone";
 import SpinButton from "@/components/SpinButton";
 import { faceForCard } from "@/lib/cards/engine";
+import { canScratch, scratchGivesBonus } from "@/lib/cards/scratch";
 import { CODE_WINDOW_MS, codeFor, codeStep } from "@/lib/code";
 import { offerForCard } from "@/lib/offers";
 import { referralSummary } from "@/lib/referrals";
@@ -102,14 +103,14 @@ export default async function CardCodePage({
           <SpinButton serial={card.serial} token={token} />
         ) : null}
 
-        {card.visits >= 2 && !card.scratch_revealed_ms ? (
+        {canScratch(card) ? (
           <ScratchMilestone
             serial={card.serial}
             token={token}
             shopName={card.content.shopName}
             reward={face.reward}
             visits={card.visits}
-            eligibleForBonus={(card.card_type === "stamps" || card.card_type === "spin") && face.earned < face.total}
+            eligibleForBonus={scratchGivesBonus(card)}
           />
         ) : null}
 

@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { brand } from "@/lib/brand";
+import { supportEmail } from "@/lib/brand";
+import { PRICE_TEXT } from "@/lib/billing/plans";
+import CompanyDetails from "@/components/CompanyDetails";
+
+// Render on each request, so the support address and company details come
+// from the running environment, not from the values at build time.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Terms of service · Kept",
@@ -11,6 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
+  const email = supportEmail();
   return (
     <main className="min-h-screen bg-wall text-shopink">
       <SiteHeader />
@@ -81,7 +88,7 @@ export default function TermsPage() {
                 account. Subscribe to Unlimited and the counter opens again.
               </li>
               <li>
-                Unlimited costs $29 a month or $290 a year in US dollars, as shown on the{" "}
+                Unlimited costs ${PRICE_TEXT.month} or ${PRICE_TEXT.year}, in pounds sterling and excluding VAT, as shown on the{" "}
                 <Link href="/pricing" className="underline decoration-black/25 underline-offset-4">
                   pricing page
                 </Link>
@@ -214,16 +221,30 @@ export default function TermsPage() {
               11. Contact
             </h2>
             <p className="mt-2.5">
-              Questions about these terms? Write to{" "}
-              <a
-                href={`mailto:${brand.supportEmail}`}
-                className="underline decoration-black/25 underline-offset-4"
-              >
-                {brand.supportEmail}
-              </a>
+              Questions about these terms?{" "}
+              {email ? (
+                <>
+                  Write to{" "}
+                  <a
+                    href={`mailto:${email}`}
+                    className="underline decoration-black/25 underline-offset-4"
+                  >
+                    {email}
+                  </a>
+                </>
+              ) : (
+                <>
+                  Write to us through the{" "}
+                  <Link href="/support" className="underline decoration-black/25 underline-offset-4">
+                    support page
+                  </Link>
+                </>
+              )}
               . We aim to answer within 2 working days.
             </p>
           </section>
+
+          <CompanyDetails />
         </div>
       </article>
 

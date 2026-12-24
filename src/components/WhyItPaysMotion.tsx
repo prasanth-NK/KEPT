@@ -193,7 +193,7 @@ function GeofenceRadarScene() {
 }
 
 /**
- * Animated scene 04: Interactive Review Split-Router (5★ -> Google Reviews vs Low -> Private Inbox).
+ * Animated scene 04: Private rating, then the same Google review link for every rating.
  */
 function ReviewRouterScene({
   mode,
@@ -259,53 +259,39 @@ function ReviewRouterScene({
             d="M 4 37 C 46 37, 68 14, 134 14"
             fill="none"
             stroke="currentColor"
-            strokeWidth={isHappy ? "2.4" : "1.4"}
+            strokeWidth="2.4"
             strokeDasharray="5 5"
-            className={`transition-colors duration-300 ${
-              isHappy ? "anim-dash-travel text-bottledeep" : "text-shopink/20"
-            }`}
+            className="anim-dash-travel text-bottledeep transition-colors duration-300"
           />
           <path
             d="M 4 37 C 46 37, 68 60, 134 60"
             fill="none"
             stroke="currentColor"
-            strokeWidth={!isHappy ? "2.4" : "1.4"}
+            strokeWidth="2.4"
             strokeDasharray="5 5"
-            className={`transition-colors duration-300 ${
-              !isHappy ? "anim-dash-travel text-coral" : "text-shopink/20"
-            }`}
+            className="anim-dash-travel text-bottledeep transition-colors duration-300"
           />
         </svg>
 
         <div className="flex flex-col gap-2">
           <div
-            className={`rounded-[12px] border px-3 py-1.5 text-[11px] font-medium transition-all duration-300 ${
-              isHappy
-                ? "scale-105 border-bottle bg-lime/35 text-shopink shadow-[0_10px_20px_-14px_rgba(20,20,16,0.28)]"
-                : "border-shopink/12 bg-sheet/65 text-muted opacity-65"
-            }`}
+            className="scale-105 rounded-[12px] border border-bottle bg-lime/35 px-3 py-1.5 text-[11px] font-medium text-shopink shadow-[0_10px_20px_-14px_rgba(20,20,16,0.28)] transition-all duration-300"
           >
-            Public Google Review
+            Google review link
           </div>
           <div
-            className={`rounded-[12px] border px-3 py-1.5 text-[11px] font-medium transition-all duration-300 ${
-              !isHappy
-                ? "scale-105 border-coral bg-coral/25 text-shopink shadow-[0_10px_20px_-14px_rgba(20,20,16,0.28)]"
-                : "border-shopink/12 bg-sheet/65 text-muted opacity-65"
-            }`}
+            className="scale-105 rounded-[12px] border border-bottle bg-lime/35 px-3 py-1.5 text-[11px] font-medium text-shopink shadow-[0_10px_20px_-14px_rgba(20,20,16,0.28)] transition-all duration-300"
           >
-            Private Owner Inbox
+            Private note to you
           </div>
         </div>
       </div>
 
       <div className="flex items-center justify-between font-mono text-[10px] text-quiet">
         <span>
-          {isHappy
-            ? "Sent directly to your Google review link"
-            : "Captured privately before a public 1★"}
+          Every rating stays private, and every rating sees your Google link
         </span>
-        <span className="text-shopink font-medium">{isHappy ? "+1 Review" : "Saved"}</span>
+        <span className="text-shopink font-medium">Saved</span>
       </div>
     </div>
   );
@@ -583,11 +569,11 @@ export default function WhyItPaysMotion() {
             <span className="text-coral">Click 5★ / 2★ above</span>
           </div>
           <h3 className="mt-2.5 font-display text-[21px] font-medium leading-[1.15] tracking-[-0.025em]">
-            Reviews from happy regulars
+            Private ratings, with your Google link for everyone
           </h3>
           <p className="mt-2 max-w-[52ch] text-[14.5px] leading-[1.55] text-quiet">
-            After the visits you choose, the card asks for a Google review. A low private rating
-            reaches your inbox first so you can fix it quietly.
+            After the visits you choose, the card asks for a private rating. Every rating reaches
+            your inbox, and every customer then sees the same link to your Google review page.
           </p>
           <p className="mt-auto flex items-center gap-2 border-t border-dashed border-shopink/18 pt-3.5 text-[12px] text-quiet">
             <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime" />

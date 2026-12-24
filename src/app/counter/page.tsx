@@ -5,6 +5,7 @@ import { allowanceFor } from "@/lib/billing/allowance";
 import { shopDashboard } from "@/lib/dashboard";
 import { ensureSeed } from "@/lib/seed";
 import { isHappyHourNow, listLocations, recentStamps, shopCards } from "@/lib/shops";
+import { prepaidEnabled } from "@/lib/cards/prepaid-switch";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +88,7 @@ export default async function CounterPage() {
 
       <CounterPanel
         paused={allowance.paused}
+        prepaidEnabled={prepaidEnabled()}
         kind={kind}
         initialDoubleStamps={shop.double_stamps}
         scheduledHappyHour={scheduledHappyHour}

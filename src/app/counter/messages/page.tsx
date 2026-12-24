@@ -25,7 +25,7 @@ function statusLabel(campaign: CampaignRow, timezone: string): string {
 
 export default async function MessagesPage() {
   await ensureSeed();
-  const { shop } = await requireStaff();
+  const { shop, staff } = await requireStaff();
   const campaigns = await recentCampaigns(shop.id);
   const sends = await recentSends(shop.id);
   const now = Date.now();
@@ -65,7 +65,7 @@ export default async function MessagesPage() {
         ) : null}
       </div>
 
-      <MessagesForm timezone={shop.timezone} />
+      <MessagesForm timezone={shop.timezone} showAutomation={staff.role === "owner" || staff.role === "manager"} />
 
       {live ? (
         <section className="mt-4 rounded-[24px] border border-lime bg-surface p-5">

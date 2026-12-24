@@ -15,7 +15,8 @@ export type PosterPdfInput = {
   accent: string;
   joinUrl: string;
   brandName: string;
-  supportEmail: string;
+  /** The support address, or null when none is set. */
+  supportEmail: string | null;
 };
 
 /** PDF strings are bytes. Keep the poster to Latin-1 and escape the syntax. */
@@ -180,7 +181,8 @@ export function buildPosterPdf(input: PosterPdfInput): Buffer {
   ops.push(centered(join, 198, 8, false, quiet));
 
   ops.push(`q\n0.86 0.85 0.81 RG\n0.8 w\n${MARGIN} 120 m\n${PAGE_W - MARGIN} 120 l\nS\nQ`);
-  ops.push(text(`${input.brandName} - ${input.supportEmail}`, MARGIN, 92, 9, true, quiet));
+  const footer = input.supportEmail ? `${input.brandName} - ${input.supportEmail}` : input.brandName;
+  ops.push(text(footer, MARGIN, 92, 9, true, quiet));
   ops.push(text("One scan to join", PAGE_W - MARGIN - textWidth("One scan to join", 9, false), 92, 9, false, quiet));
 
   const content = Buffer.from(ops.join("\n"), "latin1");

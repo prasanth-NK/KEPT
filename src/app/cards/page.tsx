@@ -7,6 +7,7 @@ import CardChooser, { type ChooserCard } from "@/components/CardChooser";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import type { CardKind } from "@/lib/cards/kind";
+import { money, moneyWhole } from "@/lib/money";
 import { CARD_MATERIALS } from "@/lib/cards/materials";
 import { couponValidUntil } from "@/lib/coupon";
 import { pointsConfig } from "@/lib/points";
@@ -23,13 +24,16 @@ import {
   ensureSeed,
 } from "@/lib/seed";
 import { getShopBySlug } from "@/lib/shops";
+import { prepaidEnabled } from "@/lib/cards/prepaid-switch";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Which card do you want? · Kept",
   description:
-    "Pick from eight card kinds for your shop: stamps, spin, points, levels, prepaid, membership, pack and coupon.",
+    prepaidEnabled()
+      ? "Pick from eight card kinds for your shop: stamps, spin, points, levels, prepaid, membership, pack and coupon."
+      : "Pick from seven card kinds for your shop: stamps, spin, points, levels, membership, pack and coupon.",
   robots: { index: false, follow: false },
 };
 
@@ -139,9 +143,9 @@ export default async function CardsPage() {
       description: "They top up a balance and pay with it on later visits.",
       memberName: "Ana R.",
       kindLabel: "BALANCE",
-      progress: "$42.50",
+      progress: money(4250),
       headline: "YOUR BALANCE",
-      value: "$42.50",
+      value: money(4250),
       unit: "",
       toGo: "Ready to spend",
       rewardLabel: "TOP UP",
@@ -162,7 +166,7 @@ export default async function CardsPage() {
       toGo: "Renews 2 Jan",
       rewardLabel: "PLAN",
       reward: "Nail club",
-      detail: "$65 a month",
+      detail: `${moneyWhole(6500)} a month`,
       bar: 0.5,
     },
     {
@@ -178,7 +182,7 @@ export default async function CardsPage() {
       toGo: "Valid until 21 May",
       rewardLabel: "PACK",
       reward: "10 class pack",
-      detail: "$150 · 180 days",
+      detail: `${moneyWhole(15000)} · 180 days`,
       bar: 0.7,
     },
     {
@@ -199,13 +203,14 @@ export default async function CardsPage() {
     },
   ];
 
+  const prepaid = prepaidEnabled();
   const cards: ChooserCard[] = previews.map((preview, index) => ({
     ...preview,
     joinUrl: `${base}/join/${slugs[index].slug}`,
     qrSvg: qrs[index],
     shopName: shops[index]!.name,
     material: CARD_MATERIALS[preview.id],
-  }));
+  })).filter((card) => prepaid || card.id !== "prepaid");
 
   return (
     <div className="min-h-screen overflow-x-clip bg-wall text-shopink">
@@ -216,13 +221,13 @@ export default async function CardsPage() {
           <div className="pt-10 text-center sm:pt-14">
             <div className="rise inline-flex items-center gap-2.5 rounded-full border border-shopink/15 bg-sheet px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-quiet">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lime" />
-              <span>08 Live Wallet Formats</span>
+              <span>{prepaid ? "08" : "07"} Live Wallet Formats</span>
             </div>
             <h1 className="rise rise-1 mx-auto mt-5 max-w-[16ch] font-display text-[48px] font-medium leading-[0.94] tracking-[-0.055em] [text-wrap:balance] sm:text-[68px] sm:leading-[0.9]">
               Pick the card your shop needs
             </h1>
             <p className="rise rise-2 mx-auto mt-4 max-w-[46ch] text-[17px] leading-[1.55] text-quiet">
-              All eight are real and live. Scan one with a phone and join, then open the counter
+              {prepaid ? "All eight are real and live." : "All seven are real and live."} Scan one with a phone and join, then open the counter
               and stamp it.
             </p>
           </div>

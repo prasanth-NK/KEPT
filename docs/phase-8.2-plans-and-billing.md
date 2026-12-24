@@ -262,7 +262,9 @@ DODO_PRODUCT_MONTHLY=
 DODO_PRODUCT_YEARLY=
 ```
 
-`DODO_PRODUCT_MONTHLY` and `DODO_PRODUCT_YEARLY` are the two prices. A later
+`DODO_PRODUCT_MONTHLY` and `DODO_PRODUCT_YEARLY` are the two prices. For the
+UK launch they must be GBP 19.00 a month and GBP 190.00 a year, with
+tax-exclusive pricing so VAT is added on top. A later
 India slice adds `DODO_PRODUCT_MONTHLY_IN` and `DODO_PRODUCT_YEARLY_IN`, chosen
 by the shop's billing country. No currency conversion is done in the app.
 
