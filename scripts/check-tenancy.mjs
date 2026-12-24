@@ -129,7 +129,7 @@ try {
   const crossSerialBody = await readJson(crossSerial);
   check(
     "shop A cannot scan shop B's wallet serial",
-    crossSerial.status === 422 && crossSerialBody.error === "That card is not in this shop.",
+    crossSerial.status === 422 && crossSerialBody.error === "We can't find that card at this shop. Check it's the right card.",
     crossSerialBody.error || `status ${crossSerial.status}`,
   );
 

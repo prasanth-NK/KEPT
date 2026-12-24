@@ -327,7 +327,7 @@ try {
   const unknown = await scanAs(shopA.slug + "-ffffffffffff", shopA.cookie);
   check(
     "another shop's wallet serial is refused",
-    other.status === 422 && other.body.error === "That card is not in this shop.",
+    other.status === 422 && other.body.error === "We can't find that card at this shop. Check it's the right card.",
     other.body.error || "status " + other.status,
   );
   check(
@@ -345,7 +345,7 @@ try {
     const malformed = await scanAs(bad, shopA.cookie);
     check(
       "a malformed scan is refused: " + bad,
-      malformed.status === 422 && malformed.body.error === "That QR code is not a card link.",
+      malformed.status === 422 && malformed.body.error === "That QR code isn't a loyalty card. Ask the customer to open their card.",
       malformed.body.error || "status " + malformed.status,
     );
   }
@@ -381,7 +381,7 @@ try {
   const wrongToken = await scanAs("/card/" + shopA.card.serial + "/0000000000000000", shopA.cookie);
   check(
     "a card link with the wrong token is still refused",
-    wrongToken.status === 422 && wrongToken.body.error === "That card is not in this shop.",
+    wrongToken.status === 422 && wrongToken.body.error === "We can't find that card at this shop. Check it's the right card.",
     wrongToken.body.error || "status " + wrongToken.status,
   );
 
@@ -390,7 +390,7 @@ try {
   let limited = null;
   for (let i = 0; i < 12 && !limited; i++) {
     const attempt = await scanAs(shopC.slug + "-" + String(i).padStart(12, "0").replace(/[^0-9a-f]/g, "a"), shopC.cookie);
-    if (/Too many scans/i.test(attempt.body.error ?? "")) limited = attempt;
+    if (/Too many scans didn't match a card/i.test(attempt.body.error ?? "")) limited = attempt;
   }
   check(
     "too many failed wallet serial scans are limited",
@@ -400,7 +400,7 @@ try {
   const blockedOwn = await scanAs(shopC.card.serial, shopC.cookie);
   check(
     "while limited, even the shop's own wallet serial waits",
-    blockedOwn.status === 422 && /Too many scans/i.test(blockedOwn.body.error ?? ""),
+    blockedOwn.status === 422 && /Too many scans didn't match a card/i.test(blockedOwn.body.error ?? ""),
     blockedOwn.body.error || "status " + blockedOwn.status,
   );
   const linkWhileLimited = await scanAs("/card/" + shopC.card.serial + "/" + shopC.card.token, shopC.cookie);

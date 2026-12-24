@@ -368,17 +368,19 @@ async function stampByWalletSerial(input: {
   const now = Date.now();
   const retry = serialScanRetryAfter(staffId, now);
   if (retry > 0) {
+    const minutes = Math.max(1, Math.ceil(retry / 60));
     return fail(
-      "Too many scans did not match a card. Try again in " +
-        Math.ceil(retry / 60) +
-        " minute(s), or type the member code.",
+      "Too many scans didn't match a card. Try again in " +
+        minutes +
+        (minutes === 1 ? " minute" : " minutes") +
+        ", or type both codes.",
     );
   }
 
   const card = await getCard(input.serial);
   if (!card || card.shop_id !== input.session.shop.id) {
     noteSerialScanFailure(staffId, now);
-    return fail("That card is not in this shop.");
+    return fail("We can't find that card at this shop. Check it's the right card.");
   }
   if (!card.code_secret) return fail("This card has no code secret. Rebuild the card.");
 
@@ -412,12 +414,12 @@ export async function stampByScan(input: {
   if (!parsed) {
     const serial = walletSerialFromScan(input.scan);
     if (serial) return stampByWalletSerial({ ...input, serial });
-    return fail("That QR code is not a card link.");
+    return fail("That QR code isn't a loyalty card. Ask the customer to open their card.");
   }
 
   const card = await getCard(parsed.serial);
   if (!card || card.shop_id !== input.session.shop.id || card.code_token !== parsed.token) {
-    return fail("That card is not in this shop.");
+    return fail("We can't find that card at this shop. Check it's the right card.");
   }
   if (!card.code_secret) return fail("This card has no code secret. Rebuild the card.");
 
