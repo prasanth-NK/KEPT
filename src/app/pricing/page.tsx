@@ -5,6 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { FREE_VISITS, PRICE_TEXT, VAT_EXAMPLE } from "@/lib/billing/plans";
 import { moneyWhole } from "@/lib/money";
+import { prepaidEnabled } from "@/lib/cards/prepaid-switch";
 
 // Render on each request, so the support address and company details come
 // from the running environment, not from the values at build time.
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 
 const freeIncludes = [
   `${FREE_VISITS} counter visits`,
-  "All eight card kinds",
+  prepaidEnabled() ? "All eight card kinds" : "All seven card kinds",
   "Unlimited customers",
   "Apple Wallet and Google Wallet",
   "Messages, reviews and offers",
@@ -160,7 +161,9 @@ export default function PricingPage() {
                 ],
                 [
                   "Can I use points or a membership instead of stamps?",
-                  "Yes. Both plans include all eight kinds: stamps, spin to win, points, levels, a prepaid balance, a membership, a visit pack and a coupon.",
+                  prepaidEnabled()
+                  ? "Yes. Both plans include all eight kinds: stamps, spin to win, points, levels, a prepaid balance, a membership, a visit pack and a coupon."
+                  : "Yes. Both plans include all seven kinds: stamps, spin to win, points, levels, a membership, a visit pack and a coupon.",
                 ],
                 [
                   "What happens after 100 visits?",

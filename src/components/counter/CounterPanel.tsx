@@ -158,6 +158,7 @@ export default function CounterPanel({
   colors,
   kind = "stamps",
   paused = false,
+  prepaidEnabled = false,
   initialDoubleStamps = false,
   scheduledHappyHour = false,
   locations = [],
@@ -170,6 +171,8 @@ export default function CounterPanel({
   colors: ShopColors;
   kind?: CardKind;
   paused?: boolean;
+  /** False hides the top-up button while prepaid is off for the trial. */
+  prepaidEnabled?: boolean;
   initialDoubleStamps?: boolean;
   scheduledHappyHour?: boolean;
   locations?: Array<{ id: string; name: string }>;
@@ -1158,6 +1161,7 @@ export default function CounterPanel({
                       className="mt-2 w-full px-3 py-2 font-mono text-[15px]"
                     />
                     <div className="mt-2.5 grid grid-cols-2 gap-2">
+                      {prepaidEnabled ? (
                       <button
                         type="submit"
                         name="intent"
@@ -1167,6 +1171,9 @@ export default function CounterPanel({
                       >
                         Top up
                       </button>
+                      ) : (
+                        <p className="flex items-center text-[11.5px] text-muted">Prepaid cards aren't available yet.</p>
+                      )}
                       <button
                         type="submit"
                         name="intent"

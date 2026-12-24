@@ -3,7 +3,7 @@
 Stamp cards that live in Apple Wallet and Google Wallet. No customer app, no
 account, no paper card.
 
-Kept. is a self-serve loyalty card for small shops: eight card kinds, a tablet
+Kept. is a self-serve loyalty card for small shops: seven card kinds, a tablet
 counter, a rotating code, email verification and staff invites, a 100-visit free
 allowance, a camera scanner with undo, customer cards with a QR and a delete
 button, poster PDFs, and a dashboard for returning customers. The wallet pass
@@ -340,7 +340,7 @@ the common case is one cheap request.
 | `/signup` | new shop | Pick a card kind, make the shop and the owner login. |
 | `/pricing` | anyone | The free plan with 100 visits, and Unlimited at both prices. |
 | `/features` | anyone | Every feature, grouped for a shop owner. |
-| `/cards` | anyone | All eight live card kinds, each with a join QR. |
+| `/cards` | anyone | All seven live card kinds, each with a join QR. Prepaid is off for the UK trial. |
 | `/terms`, `/privacy`, `/refunds`, `/support` | anyone | Plain-English terms, privacy, refunds and help. |
 | `/design` | anyone | Free design request: shop details, a logo and up to 3 photos. |
 | `/design/inbox` | operator | Private list of design requests, with the pictures. |
@@ -755,7 +755,7 @@ the customer list, campaigns, quiet hours, win-back, birthday, the halfway gift,
 private ratings, Google review links, referrals, dated offers, the dashboard,
 join-source tracking, the table tent, the Instagram story card, the coupon card,
 the points card, self-serve signup, plans and billing, the card design, the free
-design service, all eight card kinds, and the marketing view.
+design service, all seven card kinds (prepaid is off for the UK trial), and the marketing view.
 
 Still missing, in order:
 

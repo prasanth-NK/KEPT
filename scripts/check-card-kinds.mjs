@@ -234,40 +234,103 @@ try {
   const prepaidLogin = await login("maya+prepaid@marlow.test");
   check("prepaid staff signs in", prepaidLogin.ok && prepaidLogin.cookie.startsWith("kept_session="));
   const prepaidJoin = await join("marlow-prepaid", "Prepaid Guest");
-  check("a prepaid card joins", prepaidJoin.status === 200 && prepaidJoin.body.kind === "prepaid", prepaidJoin.body.error);
-  const prepaid = prepaidJoin.body;
-  const empty = await face(prepaid.serial);
-  check("the prepaid face starts empty", empty.value === "£0.00" && empty.status === "Empty", `${empty.value} · ${empty.status}`);
-  const prepaidPass = await passFor(prepaid.serial, prepaid.token);
-  check(
-    "the prepaid pass shows the balance",
-    /prepaid card$/i.test(prepaidPass.pass?.description ?? "") &&
-      prepaidPass.pass?.storeCard?.headerFields?.[0]?.label === "BALANCE",
-    prepaidPass.pass?.description ?? "missing",
-  );
-  check(
-    "the prepaid shop page offers a bonus",
-    (await html("/counter/shop", prepaidLogin.cookie)).text.includes("Bonus on every top-up"),
-  );
-  check(
-    "the prepaid counter says Prepaid card",
-    (await html("/counter", prepaidLogin.cookie)).text.includes("Prepaid card"),
-  );
+  if (prepaidJoin.status === 200) {
+    check("a prepaid card joins", prepaidJoin.body.kind === "prepaid", prepaidJoin.body.error);
+    const prepaid = prepaidJoin.body;
+    const empty = await face(prepaid.serial);
+    check("the prepaid face starts empty", empty.value === "£0.00" && empty.status === "Empty", `${empty.value} · ${empty.status}`);
+    const prepaidPass = await passFor(prepaid.serial, prepaid.token);
+    check(
+      "the prepaid pass shows the balance",
+      /prepaid card$/i.test(prepaidPass.pass?.description ?? "") &&
+        prepaidPass.pass?.storeCard?.headerFields?.[0]?.label === "BALANCE",
+      prepaidPass.pass?.description ?? "missing",
+    );
+    check(
+      "the prepaid shop page offers a bonus",
+      (await html("/counter/shop", prepaidLogin.cookie)).text.includes("Bonus on every top-up"),
+    );
+    check(
+      "the prepaid counter says Prepaid card",
+      (await html("/counter", prepaidLogin.cookie)).text.includes("Prepaid card"),
+    );
 
-  const topup = await wallet(prepaidLogin.cookie, prepaid.serial, "topup", "20.00");
-  check(
-    "a £20 top up adds the 10% bonus",
-    topup.status === 200 && !topup.body.error && topup.body.member?.face?.value === "£22.00",
-    topup.body.error || topup.body.member?.face?.value,
-  );
-  const charge = await wallet(prepaidLogin.cookie, prepaid.serial, "charge", "5.00");
-  check(
-    "a £5 charge leaves £17.00",
-    charge.status === 200 && !charge.body.error && charge.body.member?.face?.value === "£17.00",
-    charge.body.error || charge.body.member?.face?.value,
-  );
-  const tooMuch = await wallet(prepaidLogin.cookie, prepaid.serial, "charge", "99.00");
-  check("a charge over the balance is refused", tooMuch.status === 422 && /balance/i.test(tooMuch.body.error ?? ""), tooMuch.body.error);
+    const topup = await wallet(prepaidLogin.cookie, prepaid.serial, "topup", "20.00");
+    check(
+      "a £20 top up adds the 10% bonus",
+      topup.status === 200 && !topup.body.error && topup.body.member?.face?.value === "£22.00",
+      topup.body.error || topup.body.member?.face?.value,
+    );
+    const charge = await wallet(prepaidLogin.cookie, prepaid.serial, "charge", "5.00");
+    check(
+      "a £5 charge leaves £17.00",
+      charge.status === 200 && !charge.body.error && charge.body.member?.face?.value === "£17.00",
+      charge.body.error || charge.body.member?.face?.value,
+    );
+    const tooMuch = await wallet(prepaidLogin.cookie, prepaid.serial, "charge", "99.00");
+    check("a charge over the balance is refused", tooMuch.status === 422 && /balance/i.test(tooMuch.body.error ?? ""), tooMuch.body.error);
+  } else {
+    // Prepaid is off for the UK trial.
+    check(
+      "prepaid off: a new customer cannot join a prepaid shop",
+      prepaidJoin.status === 422 && /aren.t available yet/.test(prepaidJoin.body.error ?? ""),
+      `${prepaidJoin.status} ${prepaidJoin.body.error ?? ""}`,
+    );
+    const prepaidSignup = await fetch(`${base}/api/demo/signup`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        shopName: `Prepaid Off ${Date.now().toString(36)}`,
+        ownerName: "Prepaid Off Owner",
+        email: `check+prepaidoff+${Date.now().toString(36)}@signup.test`,
+        password: "stamps1234",
+        kind: "prepaid",
+        reward: "10% extra",
+      }),
+    });
+    const prepaidSignupBody = await readJson(prepaidSignup);
+    check(
+      "prepaid off: a new prepaid shop is refused",
+      prepaidSignup.status === 422 && /aren.t available yet/.test(prepaidSignupBody.error ?? ""),
+      `${prepaidSignup.status} ${JSON.stringify(prepaidSignupBody)}`,
+    );
+    const cardsPage = await html("/cards", "");
+    check("prepaid off: the cards page does not show prepaid", !/prepaid/i.test(cardsPage.text.replace(/<script[\s\S]*?<\/script>/gi, " ")));
+    const signupPage = await html("/signup", "");
+    check("prepaid off: signup does not offer prepaid", !signupPage.text.includes(">Prepaid<"));
+
+    const existing = "marlow-prepaid-existing";
+    const before = await face(existing);
+    check("prepaid off: the existing prepaid card still opens and shows its balance", /^£\d/.test(before.value ?? ""), JSON.stringify(before));
+    const beforeCents = Math.round(Number(String(before.value ?? "").replace(/[^0-9.]/g, "")) * 100);
+    const refusedTopup = await wallet(prepaidLogin.cookie, existing, "topup", "5.00");
+    check(
+      "prepaid off: a top-up is refused",
+      refusedTopup.status === 422 && /aren.t available yet/.test(refusedTopup.body.error ?? ""),
+      `${refusedTopup.status} ${refusedTopup.body.error ?? ""}`,
+    );
+    const afterTopup = await face(existing);
+    check("prepaid off: the refused top-up leaves the balance unchanged", afterTopup.value === before.value, `${before.value} -> ${afterTopup.value}`);
+    const counterHtml = (await html("/counter", prepaidLogin.cookie)).text;
+    check("prepaid off: the existing prepaid shop can still open its counter", counterHtml.includes("Prepaid card"));
+    if (beforeCents >= 100) {
+      const spend = await wallet(prepaidLogin.cookie, existing, "charge", "1.00");
+      const afterSpend = await face(existing);
+      const afterCents = Math.round(Number(String(afterSpend.value ?? "").replace(/[^0-9.]/g, "")) * 100);
+      check(
+        "prepaid off: the existing balance can still be spent",
+        spend.status === 200 && !spend.body.error && afterCents === beforeCents - 100,
+        spend.body.error || `${before.value} -> ${afterSpend.value}`,
+      );
+    } else {
+      check("prepaid off: the existing balance can still be spent", false, `balance ${before.value} is too low`);
+    }
+    const customers = (await html("/counter/customers", prepaidLogin.cookie)).text;
+    check("prepaid off: the existing prepaid card is still in the customer list", customers.includes("Existing Prepaid Guest"));
+    const csv = await fetch(`${base}/api/counter/customers/export`, { headers: { cookie: prepaidLogin.cookie } });
+    const csvText = await csv.text();
+    check("prepaid off: the existing prepaid card is still in the export", csv.ok && csvText.includes("Existing Prepaid Guest"), `status ${csv.status}`);
+  }
 
   // --- membership -----------------------------------------------------------
   const memberLogin = await login("maya+membership@marlow.test");
@@ -344,7 +407,7 @@ try {
   const staffPages = [
     ["/counter", spinLogin.cookie, "Latest stamps"],
     ["/counter/shop", prepaidLogin.cookie, "Prepaid card"],
-    ["/features", "", "Eight kinds of card"],
+    ["/features", "", "kinds of card"],
     ["/support", "", "Questions"],
     ["/terms", "", "Terms"],
     ["/privacy", "", "Privacy"],

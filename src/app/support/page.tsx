@@ -5,6 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { supportEmail } from "@/lib/brand";
 import { PRICE_TEXT } from "@/lib/billing/plans";
+import { prepaidEnabled } from "@/lib/cards/prepaid-switch";
 
 // Render on each request, so the support address and company details come
 // from the running environment, not from the values at build time.
@@ -31,7 +32,9 @@ const faqs = [
   },
   {
     q: "Can I use points or a membership instead of stamps?",
-    a: "Yes. You can pick stamps, spin to win, points, levels, a prepaid balance, a membership, a visit pack or a coupon. One kind per shop, fixed after the first customer joins.",
+    a: (prepaidEnabled()
+      ? "Yes. You can pick stamps, spin to win, points, levels, a prepaid balance, a membership, a visit pack or a coupon."
+      : "Yes. You can pick stamps, spin to win, points, levels, a membership, a visit pack or a coupon.") + " One kind per shop, fixed after the first customer joins.",
   },
   {
     q: "How does stamping work at the counter?",
@@ -98,7 +101,7 @@ export default function SupportPage() {
       <section className="mx-auto grid max-w-[900px] gap-3 px-5 py-8 sm:grid-cols-3 sm:px-8">
         {[
           { href: "/features", title: "All features", body: "Everything your shop gets." },
-          { href: "/cards", title: "Eight card kinds", body: "Pick the one that fits you." },
+          { href: "/cards", title: prepaidEnabled() ? "Eight card kinds" : "Seven card kinds", body: "Pick the one that fits you." },
           { href: "/design", title: "Free design", body: "Send your logo, get a card." },
         ].map((link) => (
           <Link

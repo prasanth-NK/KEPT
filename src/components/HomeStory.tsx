@@ -575,7 +575,7 @@ function StepArt({ index }: { index: number }) {
   );
 }
 
-export default function HomeStory() {
+export default function HomeStory({ prepaidEnabled = false }: { prepaidEnabled?: boolean }) {
   return (
     <>
       <section className="pt-16 sm:pt-20">
@@ -721,10 +721,10 @@ export default function HomeStory() {
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
           <div className="story-in flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <Eyebrow index="04">Eight card formats</Eyebrow>
+              <Eyebrow index="04">{prepaidEnabled ? "Eight" : "Seven"} card formats</Eyebrow>
               <SectionTitle className="mt-4">Pick the card your shop runs on.</SectionTitle>
               <p className="mt-3 max-w-[56ch] text-[16.5px] leading-[1.58] text-quiet">
-                Not every shop works by stamps. Pick points, levels, prepaid balance, memberships,
+                Not every shop works by stamps. Pick points, levels,{prepaidEnabled ? " prepaid balance," : ""} memberships,
                 or packs — every one ships in Apple Wallet and Google Wallet.
               </p>
             </div>
@@ -737,7 +737,7 @@ export default function HomeStory() {
           </div>
 
           <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {cardKinds.map((kind, idx) => (
+            {cardKinds.filter((kind) => prepaidEnabled || kind.id !== "prepaid").map((kind, idx) => (
               <Link
                 key={kind.id}
                 href="/cards"

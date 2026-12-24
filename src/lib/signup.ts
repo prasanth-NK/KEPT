@@ -4,6 +4,7 @@ import { db } from "./db";
 import type { CardColors } from "./pass/types";
 import { SIGNUP_KINDS, SIGNUP_KIND_UI, type SignupKind } from "./signup-kinds";
 import { findStaffByEmail, getShop, getShopBySlug, type Shop } from "./shops";
+import { PREPAID_OFF_MESSAGE, prepaidEnabled } from "./cards/prepaid-switch";
 
 /**
  * A new shop picks one kind. The kind is fixed after this: every card copies
@@ -176,6 +177,9 @@ export async function createShopWithOwner(input: SignupInput): Promise<SignupRes
   }
   if (!kind) {
     return { ok: false, error: "Pick a card kind for your shop." };
+  }
+  if (kind === "prepaid" && !prepaidEnabled()) {
+    return { ok: false, error: PREPAID_OFF_MESSAGE };
   }
   if (reward.length < 2 || reward.length > 60) {
     return {
