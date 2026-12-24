@@ -278,13 +278,13 @@ export async function saveShopAction(_previous: FormState, formData: FormData): 
     if (!Number.isInteger(membershipVisits) || membershipVisits < 1 || membershipVisits > 30) {
       return { ...emptyFormState, error: "Visits for each period must be 1 to 30." };
     }
-    if (membershipPrice === null) return { ...emptyFormState, error: "Enter the membership price in dollars." };
+    if (membershipPrice === null) return { ...emptyFormState, error: "Enter the membership price in pounds, like 25 or £25.00." };
   }
   if (pack) {
     if (!Number.isInteger(packVisits) || packVisits < 2 || packVisits > 50) {
       return { ...emptyFormState, error: "The pack must have 2 to 50 visits." };
     }
-    if (packPrice === null) return { ...emptyFormState, error: "Enter the pack price in dollars." };
+    if (packPrice === null) return { ...emptyFormState, error: "Enter the pack price in pounds, like 150 or £150.00." };
     if (!Number.isInteger(packValidDays) || packValidDays < 1 || packValidDays > 365) {
       return { ...emptyFormState, error: "The pack must be valid for 1 to 365 days." };
     }
@@ -342,7 +342,7 @@ export async function saveShopAction(_previous: FormState, formData: FormData): 
     return { ...emptyFormState, error: "Referral stamps must be 0 to 3." };
   }
   if (avgVisitCents === null || (avgVisitCents !== undefined && (avgVisitCents < 0 || avgVisitCents > 1_000_000))) {
-    return { ...emptyFormState, error: "Average visit spend must be a dollar amount like 6.50." };
+    return { ...emptyFormState, error: "Average visit spend must be an amount in pounds, like 6.50 or £6.50." };
   }
   if (webhookUrl && !isValidWebhookUrl(webhookUrl)) {
     return { ...emptyFormState, error: "Webhook URL must start with https:// (no local/private addresses)." };

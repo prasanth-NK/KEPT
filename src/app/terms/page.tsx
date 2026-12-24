@@ -3,6 +3,7 @@ import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { supportEmail } from "@/lib/brand";
+import { PRICE_TEXT } from "@/lib/billing/plans";
 import CompanyDetails from "@/components/CompanyDetails";
 
 // Render on each request, so the support address and company details come
@@ -87,7 +88,7 @@ export default function TermsPage() {
                 account. Subscribe to Unlimited and the counter opens again.
               </li>
               <li>
-                Unlimited costs $29 a month or $290 a year in US dollars, as shown on the{" "}
+                Unlimited costs ${PRICE_TEXT.month} or ${PRICE_TEXT.year}, in pounds sterling and excluding VAT, as shown on the{" "}
                 <Link href="/pricing" className="underline decoration-black/25 underline-offset-4">
                   pricing page
                 </Link>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { brand, companyLines, supportEmail } from "@/lib/brand";
+import { prepaidEnabled } from "@/lib/cards/prepaid-switch";
 
 const columns = [
   {
@@ -105,7 +106,7 @@ export default function SiteFooter() {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.14em] text-shopink/75">
             <span>Zero app downloads</span>
             <span>·</span>
-            <span>8 card formats</span>
+            <span>{prepaidEnabled() ? 8 : 7} card formats</span>
             <span>·</span>
             <span>100 visits free</span>
           </div>

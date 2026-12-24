@@ -6,11 +6,12 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import Studio from "@/components/Studio";
 import { supportEmail } from "@/lib/brand";
-import { FREE_VISITS } from "@/lib/billing/plans";
+import { FREE_VISITS, PRICE_TEXT } from "@/lib/billing/plans";
 import { renderPass } from "@/lib/pass/service";
 import { baseUrlFrom } from "@/lib/request";
 import { ensureSeed } from "@/lib/seed";
 import { googleConfigured } from "@/lib/wallet/google";
+import { prepaidEnabled } from "@/lib/cards/prepaid-switch";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,9 @@ const faqs = [
   },
   {
     q: "Are all card types included in every plan?",
-    a: "Yes. Stamps, spin to win, points, levels, prepaid balance, memberships, visit packs, and coupons are all included from day one.",
+    a: prepaidEnabled()
+      ? "Yes. Stamps, spin to win, points, levels, prepaid balance, memberships, visit packs, and coupons are all included from day one."
+      : "Yes. Stamps, spin to win, points, levels, memberships, visit packs, and coupons are all included from day one.",
   },
 ];
 
@@ -93,7 +96,7 @@ export default async function Page() {
                     href="/cards"
                     className="press inline-flex items-center rounded-full border border-shopink/20 bg-sheet px-5 py-3.5 text-[15px] font-medium text-shopink transition hover:border-shopink/45"
                   >
-                    Try all 8 card types
+                    Try all {prepaidEnabled() ? 8 : 7} card types
                   </Link>
                   <Link
                     href="/design"
@@ -125,7 +128,7 @@ export default async function Page() {
                       Card formats
                     </dt>
                     <dd className="mt-1 font-display text-[22px] font-semibold tracking-[-0.03em] sm:text-[26px]">
-                      8 kinds
+                      {prepaidEnabled() ? 8 : 7} kinds
                     </dd>
                   </div>
                 </dl>
@@ -165,7 +168,7 @@ export default async function Page() {
           </div>
         </section>
 
-        <HomeStory />
+        <HomeStory prepaidEnabled={prepaidEnabled()} />
 
         <div className="mx-auto max-w-[1160px] px-5 pb-20 sm:px-8">
           <section id="pricing" className="scroll-mt-28 pt-10 pb-16">
@@ -181,17 +184,17 @@ export default async function Page() {
                       Free for your first {FREE_VISITS} visits.
                     </h2>
                     <p className="mt-3 max-w-[34ch] text-[15.5px] leading-[1.55] text-wall/75">
-                      Run a full program with live wallet passes before paying a dollar.
+                      Run a full program with live wallet passes before paying anything.
                     </p>
                   </div>
 
                   <div className="mt-10 border-t border-white/12 pt-6">
                     <div className="flex items-baseline gap-2.5">
                       <span className="font-display text-[56px] font-semibold leading-none tracking-[-0.05em] text-wall sm:text-[64px]">
-                        $29
+                        {PRICE_TEXT.monthAmount}
                       </span>
                       <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-wall/70">
-                        per month · or $290 / yr
+                        + VAT per month · or {PRICE_TEXT.yearAmount} + VAT / yr
                       </span>
                     </div>
                     <p className="mt-2 text-[13.5px] text-wall/65">
@@ -208,7 +211,9 @@ export default async function Page() {
                     <ul className="mt-6 space-y-3.5 text-[15px]">
                       {[
                         "Apple Wallet and Google Wallet passes included",
-                        "All 8 card formats: stamps, spin, points, levels, prepaid, membership, packs, coupons",
+                        prepaidEnabled()
+      ? "All 8 card formats: stamps, spin, points, levels, prepaid, membership, packs, coupons"
+      : "All 7 card formats: stamps, spin, points, levels, membership, packs, coupons",
                         "Counter scanner, live dashboard, win-back offers, and private review capture",
                         "Free custom pass design delivered in 1 working day",
                         "Pause gracefully at 100 visits with every customer card preserved",
@@ -239,7 +244,7 @@ export default async function Page() {
                       href="/cards"
                       className="px-2 py-2 text-[14.5px] text-quiet underline decoration-bottle decoration-2 underline-offset-4 transition hover:text-shopink"
                     >
-                      Try all 8 cards
+                      Try all {prepaidEnabled() ? 8 : 7} cards
                     </Link>
                   </div>
                 </div>

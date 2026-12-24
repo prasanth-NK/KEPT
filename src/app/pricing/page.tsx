@@ -3,7 +3,9 @@ import Link from "next/link";
 import FaqItem from "@/components/FaqItem";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { FREE_VISITS, PLANS } from "@/lib/billing/plans";
+import { FREE_VISITS, PRICE_TEXT, VAT_EXAMPLE } from "@/lib/billing/plans";
+import { moneyWhole } from "@/lib/money";
+import { prepaidEnabled } from "@/lib/cards/prepaid-switch";
 
 // Render on each request, so the support address and company details come
 // from the running environment, not from the values at build time.
@@ -12,12 +14,12 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Prices · Kept",
   description:
-    "The first 100 visits are free, with every feature and no card. Unlimited is $29 a month or $290 a year.",
+    `The first ${FREE_VISITS} visits are free, with every feature and no card. Unlimited is ${PRICE_TEXT.month} or ${PRICE_TEXT.year}.`,
 };
 
 const freeIncludes = [
   `${FREE_VISITS} counter visits`,
-  "All eight card kinds",
+  prepaidEnabled() ? "All eight card kinds" : "All seven card kinds",
   "Unlimited customers",
   "Apple Wallet and Google Wallet",
   "Messages, reviews and offers",
@@ -58,7 +60,8 @@ export default function PricingPage() {
               No card to start
             </p>
             <h1 className="rise rise-1 mt-4 max-w-[18ch] font-display text-[56px] leading-[0.92] font-medium tracking-[-0.06em] [text-wrap:balance] sm:text-[81px] sm:leading-[0.9]">
-              {`${FREE_VISITS} visits free. Then $29 a month.`}
+              {`${FREE_VISITS} visits free. Then `}
+              <span className="whitespace-nowrap">{PRICE_TEXT.monthAmount} + VAT</span>{" "}a month.
             </h1>
             <p className="rise rise-2 mt-5 max-w-[52ch] text-[17px] leading-[1.55] text-quiet">
               Every shop starts on the free plan with every feature and no time limit. When the
@@ -72,7 +75,7 @@ export default function PricingPage() {
               <p className="mt-1 text-[14px] text-quiet">For as long as you like</p>
 
               <p className="mt-6 font-display text-[46px] leading-none font-medium tracking-[-0.04em]">
-                $0
+                {moneyWhole(0)}
               </p>
               <p className="mt-2 text-[15px] leading-[1.5] text-quiet">
                 {`The first ${FREE_VISITS} visits. No card needed.`}
@@ -100,9 +103,9 @@ export default function PricingPage() {
               <p className="mt-1 text-[14px] text-muted">No visit limit</p>
 
               <p className="mt-6 font-display text-[46px] leading-none font-medium tracking-[-0.04em]">
-                {PLANS.month.label}
+                {PRICE_TEXT.month}
               </p>
-              <p className="mt-2 text-[15px] leading-[1.5] text-muted">{PLANS.year.label}</p>
+              <p className="mt-2 text-[15px] leading-[1.5] text-muted">{`${PRICE_TEXT.year} · save 16%`}</p>
 
               <ul className="mt-6 space-y-2.5">
                 {paidIncludes.map((item) => (
@@ -158,7 +161,9 @@ export default function PricingPage() {
                 ],
                 [
                   "Can I use points or a membership instead of stamps?",
-                  "Yes. Both plans include all eight kinds: stamps, spin to win, points, levels, a prepaid balance, a membership, a visit pack and a coupon.",
+                  prepaidEnabled()
+                  ? "Yes. Both plans include all eight kinds: stamps, spin to win, points, levels, a prepaid balance, a membership, a visit pack and a coupon."
+                  : "Yes. Both plans include all seven kinds: stamps, spin to win, points, levels, a membership, a visit pack and a coupon.",
                 ],
                 [
                   "What happens after 100 visits?",
@@ -173,7 +178,7 @@ export default function PricingPage() {
               ))}
             </div>
             <p className="mt-8 text-[15px] leading-[1.5] text-quiet">
-              Prices are in US dollars. Cancel any time; the plan runs to the end of the period you
+              Prices are in pounds sterling and exclude VAT. {VAT_EXAMPLE} Cancel any time; the plan runs to the end of the period you
               paid for.
             </p>
           </section>

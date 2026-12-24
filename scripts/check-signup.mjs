@@ -106,11 +106,17 @@ try {
     page.ok && pageHtml.includes("Create my shop") && pageHtml.includes("Your shop."),
     `status ${page.status}`,
   );
+  const prepaidOffered = pageHtml.includes(">Prepaid<");
   check(
-    "the signup page offers all eight kinds",
-    ["Stamps", "Spin to win", "Points", "Levels", "Prepaid", "Membership", "Visit pack", "Coupon"].every((word) =>
+    "the signup page offers the other seven kinds",
+    ["Stamps", "Spin to win", "Points", "Levels", "Membership", "Visit pack", "Coupon"].every((word) =>
       pageHtml.includes(word),
     ),
+  );
+  check(
+    "the signup page offers Prepaid only while prepaid is on",
+    prepaidOffered || pageHtml.includes("seven card kinds"),
+    prepaidOffered ? "prepaid offered" : "prepaid hidden",
   );
 
   for (const item of cases) {
@@ -132,6 +138,14 @@ try {
       }),
     });
     const shop = await readJson(created);
+    if (item.kind === "prepaid" && created.status === 422) {
+      check(
+        "prepaid: a new prepaid shop is refused while prepaid is off",
+        /aren.t available yet/.test(shop.error ?? ""),
+        JSON.stringify(shop),
+      );
+      continue;
+    }
     check(
       `${item.kind}: makes a shop`,
       created.status === 201 && Boolean(shop.slug) && shop.kind === item.kind,

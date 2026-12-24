@@ -21,15 +21,18 @@ export type PackPlan = {
 
 const DAY_MS = 86_400_000;
 
-/** Money is stored in cents and shown in US dollars. */
-export function money(cents: number): string {
-  const safe = Math.max(0, Math.round(cents));
-  return `$${(safe / 100).toFixed(2)}`;
-}
+/** Money is stored in minor units (pence) and shown in pounds. */
+export { money } from "@/lib/money";
 
-/** Parse a dollar field such as "12.50" into cents. */
+/**
+ * Parse a pounds field such as "12.50", "£12.50" or "£1,250" into pence.
+ * Returns null for anything that is not a plain amount.
+ */
 export function centsFromText(value: string): number | null {
-  const text = value.trim().replace(/[$,]/g, "");
+  let text = value.trim().replace(/^£\s*/, "");
+  // Allow thousands separators only in groups of three, so "1,250" works
+  // but "6,5" (a comma used for pence) is refused rather than read as £65.
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d{0,2})?$/.test(text)) text = text.replace(/,/g, "");
   if (!/^\d+(?:\.\d{0,2})?$/.test(text)) return null;
   const cents = Math.round(Number(text) * 100);
   if (!Number.isFinite(cents) || cents < 0 || cents > 500_000) return null;

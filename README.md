@@ -3,7 +3,7 @@
 Stamp cards that live in Apple Wallet and Google Wallet. No customer app, no
 account, no paper card.
 
-Kept. is a self-serve loyalty card for small shops: eight card kinds, a tablet
+Kept. is a self-serve loyalty card for small shops: seven card kinds, a tablet
 counter, a rotating code, email verification and staff invites, a 100-visit free
 allowance, a camera scanner with undo, customer cards with a QR and a delete
 button, poster PDFs, and a dashboard for returning customers. The wallet pass
@@ -342,7 +342,7 @@ the common case is one cheap request.
 | `/signup` | new shop | Pick a card kind, make the shop and the owner login. |
 | `/pricing` | anyone | The free plan with 100 visits, and Unlimited at both prices. |
 | `/features` | anyone | Every feature, grouped for a shop owner. |
-| `/cards` | anyone | All eight live card kinds, each with a join QR. |
+| `/cards` | anyone | All seven live card kinds, each with a join QR. Prepaid is off for the UK trial. |
 | `/terms`, `/privacy`, `/refunds`, `/support` | anyone | Plain-English terms, privacy, refunds and help. |
 | `/design` | anyone | Free design request: shop details, a logo and up to 3 photos. |
 | `/design/inbox` | operator | Private list of design requests, with the pictures. |
@@ -594,7 +594,7 @@ login and a signed-in session.
 - The visit gate and the card write share one transaction with the shop row
   locked, so two tablets cannot share the last free visit.
 - `/counter/plan` shows the meter, the free visits left and the two prices:
-  $29 a month or $290 a year. The owner turns on Unlimited with one button.
+  £19 + VAT a month or £190 + VAT a year. The owner turns on Unlimited with one button.
   Cancel keeps the plan to the end of the paid period.
 - A quiet note appears from 80 visits, with the visits left and a link to the
   plan page. `/pricing` shows the free plan and both prices to anyone, and the
@@ -757,7 +757,7 @@ the customer list, campaigns, quiet hours, win-back, birthday, the halfway gift,
 private ratings, Google review links, referrals, dated offers, the dashboard,
 join-source tracking, the table tent, the Instagram story card, the coupon card,
 the points card, self-serve signup, plans and billing, the card design, the free
-design service, all eight card kinds, and the marketing view.
+design service, all seven card kinds (prepaid is off for the UK trial), and the marketing view.
 
 Still missing, in order:
 
