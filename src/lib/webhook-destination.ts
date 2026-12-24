@@ -76,20 +76,28 @@ export function checkWebhookUrlSyntax(raw: string): SyntaxResult {
   }
   if (url.username || url.password) return { ok: false, reason: REASONS.credentials };
 
-  const host = stripBrackets(url.hostname);
+  const host = stripBrackets(url.hostname).toLowerCase().replace(/\.+$/, "");
+  const isLocalName = host === "localhost" || host.endsWith(".localhost");
+  const isMdnsName = host.endsWith(".local");
   const allowLocal = localWebhookTargetsAllowed();
+
+  if (isMdnsName) return { ok: false, reason: REASONS.notPublic };
+
   if (url.protocol === "http:") {
     // Plain http exists only for the local development exception. Whether the
     // target is really this machine is decided after DNS, below.
     if (!allowLocal) return { ok: false, reason: REASONS.notHttps };
+    if (isIP(host) !== 0 && !isLoopbackAddress(host)) return { ok: false, reason: REASONS.notPublic };
     return { ok: true, url, localDevelopment: true };
   }
   if (url.protocol !== "https:") return { ok: false, reason: REASONS.notHttps };
-  if (allowLocal) return { ok: true, url, localDevelopment: true };
+  if (!allowLocal && isLocalName) return { ok: false, reason: REASONS.notPublic };
   // The URL parser has already turned unusual IPv4 forms (decimal, hex, octal,
   // short forms) into dotted quads, so a literal address can be judged here.
-  if (isIP(host) !== 0 && !isPublicAddress(host)) return { ok: false, reason: REASONS.notPublic };
-  return { ok: true, url, localDevelopment: false };
+  if (isIP(host) !== 0 && !isPublicAddress(host) && !(allowLocal && isLoopbackAddress(host))) {
+    return { ok: false, reason: REASONS.notPublic };
+  }
+  return { ok: true, url, localDevelopment: allowLocal };
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
