@@ -34,11 +34,11 @@ async function readJson(response) {
   }
 }
 
-async function join(name) {
+async function join(name, marketingOptIn = false) {
   const response = await fetch(`${base}/api/demo/join`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name, shop: shopSlug }),
+    body: JSON.stringify({ name, shop: shopSlug, marketingOptIn }),
   });
   return { status: response.status, body: await readJson(response) };
 }
@@ -58,7 +58,7 @@ async function readCode(serial, token) {
 }
 
 try {
-  const first = await join("Coupon Guest");
+  const first = await join("Coupon Guest", true);
   check("customer joins the coupon shop", first.status === 200 && Boolean(first.body.serial), `status ${first.status}`);
   check("the new card is a coupon", first.body.kind === "coupon", first.body.kind ?? "no kind");
   if (!first.body.serial || !first.body.token) throw new Error("The coupon join returned no card token.");

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { renderPass } from "@/lib/pass/service";
+import { isCardOptedIn, requiresMarketingConsent } from "@/lib/marketing-consent";
 import { addBonusStamps, setCardMessage } from "@/lib/repo";
 import type { Shop } from "@/lib/shops";
-import { pushPassUpdate } from "@/lib/wallet/push";
+import { pushCardUpdate } from "@/lib/wallet/push";
 
 export type DeliveryKind = "campaign" | "birthday" | "winback" | "second_visit" | "review";
-export type DeliveryResult = "sent" | "capped" | "failed";
+export type DeliveryResult = "sent" | "capped" | "opted_out" | "failed";
 
 /** How many messages this card got in the last seven days. */
 export async function weeklyMessageCount(serial: string, now: number): Promise<number> {
@@ -40,12 +40,7 @@ export async function recordMessage(input: {
   return res.rows.length > 0;
 }
 
-async function pushCard(serial: string, baseUrl: string): Promise<void> {
-  const pass = await renderPass(serial, baseUrl);
-  if (pass) await pushPassUpdate(serial, pass.passTypeId);
-}
-
-/** One sender: cap, card write, render, push and history. */
+/** One sender: fresh consent check, cap, card write, render, push and history. */
 export async function sendCardUpdate(input: {
   shop: Shop;
   serial: string;
@@ -57,6 +52,12 @@ export async function sendCardUpdate(input: {
   bonus?: number;
   cap?: "marketing" | "none";
 }): Promise<DeliveryResult> {
+  // Always check marketing consent on fresh data at send time, even when cap is "none".
+  if (requiresMarketingConsent(input.kind)) {
+    const optedIn = await isCardOptedIn(input.serial);
+    if (!optedIn) return "opted_out";
+  }
+
   if (input.cap !== "none") {
     const used = await weeklyMessageCount(input.serial, input.now);
     if (used >= input.shop.messages_per_week) return "capped";
@@ -73,7 +74,7 @@ export async function sendCardUpdate(input: {
   const recorded = await recordMessage({ ...input, shopId: input.shop.id });
   if (!recorded) return "sent";
 
-  await pushCard(card.serial, input.baseUrl);
+  await pushCardUpdate(card.serial, input.baseUrl, { silent: false });
   return "sent";
 }
 

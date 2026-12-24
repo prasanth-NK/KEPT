@@ -49,6 +49,11 @@
             "value": "5 more visits to go."
           },
           {
+            "key": "back-message",
+            "label": "From the shop",
+            "value": "No messages yet."
+          },
+          {
             "key": "back-shop",
             "label": "Shop",
             "value": "Marlow Coffee"
@@ -150,6 +155,11 @@
             "key": "back-details",
             "label": "Coupon details",
             "value": "Show this card at the counter. One use. Valid 30 days from the day you join."
+          },
+          {
+            "key": "back-message",
+            "label": "From the shop",
+            "value": "No messages yet."
           },
           {
             "key": "back-shop",

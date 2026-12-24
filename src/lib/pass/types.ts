@@ -97,6 +97,8 @@ export type CardRow = {
   scratch_revealed_ms?: number;
   created_ms?: number | null;
   card_type: CardKind;
+  marketing_opt_in_ms?: number | string | null;
+  silent_update?: boolean;
 };
 
 /** What the UI and the demo endpoints report about the last pass build. */

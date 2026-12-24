@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import CopyLink from "@/components/CopyLink";
 import DeleteCard from "@/components/DeleteCard";
+import MarketingPreference from "@/components/MarketingPreference";
+import { isMarketingOptedIn } from "@/lib/marketing-consent";
 import MemberCode from "@/components/MemberCode";
 import ScratchMilestone from "@/components/ScratchMilestone";
 import SpinButton from "@/components/SpinButton";
@@ -158,6 +160,13 @@ export default async function CardCodePage({
             <CopyLink url={shareUrl} />
           </div>
         ) : null}
+
+        <MarketingPreference
+          serial={card.serial}
+          token={token}
+          shopName={card.content.shopName}
+          initialOptedIn={isMarketingOptedIn(card)}
+        />
 
         <DeleteCard serial={card.serial} token={token} />
       </div>

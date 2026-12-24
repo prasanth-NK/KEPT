@@ -63,8 +63,13 @@ export default async function MarketingPage() {
         </Link>
       </CounterPageHeader>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Metric label="Cards" value={data.reach.cards} hint="people you can message" />
+      <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Metric label="Cards" value={data.reach.cards} hint="total in this shop" />
+        <Metric
+          label="Opted in"
+          value={data.reach.optedInCards}
+          hint={`of ${data.reach.cards} can get messages`}
+        />
         <Metric
           label="iPhone Wallet"
           value={data.reach.walletCards}

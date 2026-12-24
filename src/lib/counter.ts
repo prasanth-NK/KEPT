@@ -33,6 +33,7 @@ import { centsFromText, money, membershipPlan, packPlan } from "./cards/wallet";
 import { findCardByMemberCode, isDoubleStampsActive, normaliseMemberCode, syncShopToCards, type ShopLocation } from "./shops";
 import type { Shop } from "./shops";
 import { emitShopWebhook } from "./webhooks";
+import { isCardOptedIn } from "./marketing-consent";
 import { pushPassUpdate, type PushReport } from "./wallet/push";
 import { PREPAID_OFF_MESSAGE, prepaidEnabled } from "./cards/prepaid-switch";
 
@@ -212,7 +213,10 @@ export async function stampByCode(input: {
   const totalNow = Math.max(1, updated.content.stampsNeeded);
   const halfway = Math.ceil(totalNow / 2);
   if (input.session.shop.halfway_gift && totalNow >= 4 && updated.content.stamps === halfway) {
-    const gifted = await addBonusStamp(updated.serial, "Halfway there. One gift stamp is on us.", Date.now());
+    const optedIn = await isCardOptedIn(updated.serial);
+    const gifted = optedIn
+      ? await addBonusStamp(updated.serial, "Halfway there. One gift stamp is on us.", Date.now())
+      : await addBonusStamp(updated.serial, updated.content.note, Date.now(), { setMessage: false });
     if (gifted) {
       updated = gifted;
       gift = true;
@@ -432,7 +436,8 @@ export async function undoStamp(input: {
                 last_step = $4,
                 last_stamp_ms = $5,
                 version = version + 1,
-                updated_ms = $6
+                updated_ms = $6,
+                silent_update = false
           where serial = $1 and shop_id = $7
           returning *`,
         [
