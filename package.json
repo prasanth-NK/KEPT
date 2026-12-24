@@ -29,6 +29,7 @@
     "check:marketing": "node scripts/check-marketing.mjs",
     "check:uptime": "node scripts/check-uptime.mjs",
     "check:email-dns": "node scripts/check-email-dns.mjs",
+    "check:timezone": "node scripts/check-timezone.mjs",
     "check": "npm run typecheck && npm run build"
   },
   "dependencies": {

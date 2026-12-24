@@ -226,9 +226,11 @@ export async function createShopWithOwner(input: SignupInput): Promise<SignupRes
           `insert into shops
              (id, slug, name, reward, stamps_needed, colors, code_secret, created_ms,
               card_type, card_config, welcome_stamp, referral_stamps,
-              halfway_gift, birthday_bonus, winback, review_after_visits)
+              halfway_gift, birthday_bonus, winback, review_after_visits,
+              timezone)
            values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8,
-                   $9, $10::jsonb, $11, $12, $13, $14, $15, $16)`,
+                   $9, $10::jsonb, $11, $12, $13, $14, $15, $16,
+                   'Europe/London')`,
           [
             id,
             slug,

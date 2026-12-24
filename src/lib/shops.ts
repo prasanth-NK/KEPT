@@ -603,8 +603,9 @@ export async function listCustomers(shopId: string, search = "", limit = 100): P
 export async function createShop(input: ReturnType<typeof demoShopInput>): Promise<Shop> {
   const pg = await db();
   await pg.query(
-    `insert into shops (id, slug, name, reward, stamps_needed, colors, code_secret, created_ms)
-     values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)
+    // Demo shops keep India time, which they used to get from the column default.
+    `insert into shops (id, slug, name, reward, stamps_needed, colors, code_secret, created_ms, timezone)
+     values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, 'Asia/Kolkata')
      on conflict (slug) do nothing`,
     [randomUUID(), input.slug, input.name, input.reward, input.stampsNeeded, JSON.stringify(input.colors), input.codeSecret, Date.now()],
   );
