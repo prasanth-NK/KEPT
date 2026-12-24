@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { googleAction, rateAction } from "@/app/rate/[id]/[token]/actions";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
 import { emptyRateState } from "@/lib/forms";
 
 type Props = {
@@ -20,58 +23,85 @@ export default function ReviewForm({ id, token, shopName, memberName, googleUrl 
 
   if (state.done) {
     return (
-      <div className="rounded-[26px] border border-shopink/14 bg-sheet p-6 shadow-[0_18px_40px_-28px_rgba(20,20,16,0.18)]">
-        <div className="text-[10.5px] font-medium uppercase tracking-[0.2em] text-muted">{shopName}</div>
-        <h2 className="mt-2 font-display text-[24px] tracking-[-0.03em]">Thank you, {memberName}.</h2>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
-          You rated this visit {state.rating} of 5. The owner can read it. It is not public.
+      <div className="rounded-[24px] border border-[var(--kept-border)] bg-[var(--kept-bg)] p-6 shadow-[var(--kept-shadow-sm)]">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="success">✓ Rating sent</Badge>
+          <Badge variant="neutral">{state.rating} of 5 stars</Badge>
+        </div>
+
+        <h2 className="mt-4 text-[26px] leading-tight tracking-[-0.03em]">
+          <span className="font-light">Thank you,</span>{" "}
+          <span className="font-extrabold">{memberName}.</span>
+        </h2>
+        <p className="mt-2 text-[15px] leading-[22px] text-[var(--kept-ink-muted)]">
+          You rated this visit {state.rating} of 5. The shop owner can read your note. It is not
+          public.
         </p>
 
         {googleUrl ? (
-          <form action={googleAction} className="mt-5">
-            <input type="hidden" name="id" value={id} />
-            <input type="hidden" name="token" value={token} />
-            <button
-              type="submit"
-              className="press w-full rounded-full bg-lime px-4 py-3 text-[13.5px] font-semibold text-shopink transition hover:bg-accent-hover"
-            >
-              Open Google review
-            </button>
-            <p className="mt-2.5 text-center text-[11.5px] text-muted">
-              Copy your words on the Google page. Two taps.
+          <div className="mt-5 border-t border-[var(--kept-border)] pt-5">
+            <h3 className="m-0 text-[16px] font-bold text-[var(--kept-ink)]">
+              Leave a Google review
+            </h3>
+            <p className="mt-1.5 text-[14px] leading-[20px] text-[var(--kept-ink-muted)]">
+              If you would like to share your experience publicly, you can post a review on Google.
             </p>
-          </form>
+            <form action={googleAction} className="mt-4">
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="token" value={token} />
+              <button type="submit" className="kept-btn kept-btn-primary kept-btn-lg w-full">
+                Open Google review →
+              </button>
+              <p className="mt-2.5 text-center text-[13px] text-[var(--kept-ink-muted)]">
+                Copy your words on the Google page. Two taps.
+              </p>
+            </form>
+          </div>
         ) : (
-          <p className="mt-4 rounded-xl border border-shopink/10 bg-wall/70 px-3.5 py-3 text-[12.5px] leading-relaxed text-muted">
-            Your rating stays private. The shop sees it and can make it right.
+          <p className="mt-4 rounded-[14px] border border-[var(--kept-border)] bg-[var(--kept-surface)] px-4 py-3 text-[14px] leading-[20px] text-[var(--kept-ink-muted)]">
+            Your rating stays private. {shopName} sees it and can make it right.
           </p>
         )}
+
+        <div className="mt-5 text-center">
+          <Link
+            href="/"
+            className="text-[14px] font-semibold text-[var(--kept-ink)] underline underline-offset-4"
+          >
+            Done
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <form action={action} className="rounded-[26px] border border-shopink/14 bg-sheet p-6 shadow-[0_18px_40px_-28px_rgba(20,20,16,0.18)]">
+    <form
+      action={action}
+      className="rounded-[24px] border border-[var(--kept-border)] bg-[var(--kept-bg)] p-6 shadow-[var(--kept-shadow-sm)]"
+    >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="token" value={token} />
 
-      <div className="text-[10.5px] font-medium uppercase tracking-[0.2em] text-muted">{shopName}</div>
-      <h2 className="mt-2 font-display text-[23px] leading-[1.12] tracking-[-0.03em]">
-        How was your visit, {memberName}?
+      <h2 className="m-0 text-[26px] leading-[1.12] tracking-[-0.03em]">
+        <span className="font-light">How was your visit,</span>
+        <br />
+        <span className="font-extrabold">{memberName}?</span>
       </h2>
+      <p className="mt-2 text-[14.5px] text-[var(--kept-ink-muted)]">Tap a score from 1 to 5.</p>
 
-      <fieldset className="mt-5">
+      <fieldset className="mt-4">
         <legend className="sr-only">Rating from 1 to 5 stars</legend>
         <div className="grid grid-cols-5 gap-2">
           {STARS.map((star) => {
-            const active = star <= rating;
+            const selected = star <= rating;
             return (
               <label
                 key={star}
-                className={`press flex cursor-pointer items-center justify-center rounded-2xl border py-2.5 transition ${
-                  active
-                    ? "border-shopink bg-lime/25 text-shopink shadow-[0_8px_18px_-12px_rgba(20,20,16,0.4)]"
-                    : "border-shopink/12 bg-wall/70 text-muted hover:border-shopink/30 hover:text-shopink"
+                className={`flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[14px] border-2 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--kept-focus-ring)] ${
+                  selected
+                    ? "border-[var(--kept-ink)] bg-[var(--kept-green-soft)] text-[var(--kept-ink)]"
+                    : "border-[var(--kept-border)] bg-[var(--kept-bg)] text-[var(--kept-ink-muted)] hover:border-[var(--kept-border-strong)] hover:text-[var(--kept-ink)]"
                 }`}
               >
                 <input
@@ -83,9 +113,10 @@ export default function ReviewForm({ id, token, shopName, memberName, googleUrl 
                   onChange={() => setRating(star)}
                   className="sr-only"
                 />
-                <span aria-hidden="true" className="text-[26px] leading-none">
-                  {active ? "★" : "☆"}
+                <span aria-hidden="true" className="text-[20px] leading-none">
+                  {selected ? "★" : "☆"}
                 </span>
+                <span className="text-[13px] font-bold">{star}</span>
                 <span className="sr-only">{star} stars</span>
               </label>
             );
@@ -93,35 +124,37 @@ export default function ReviewForm({ id, token, shopName, memberName, googleUrl 
         </div>
       </fieldset>
 
-      <label className="mt-5 block">
-        <span className="text-[10.5px] font-medium uppercase tracking-[0.2em] text-muted">
-          A note for the owner (optional)
-        </span>
+      <div className="mt-5">
+        <label htmlFor="review-comment" className="kept-field-label">
+          A note for the shop <span className="font-normal text-[var(--kept-ink-muted)]">(optional)</span>
+        </label>
         <textarea
+          id="review-comment"
           name="comment"
           rows={3}
           maxLength={500}
           placeholder="What was good? What could be better?"
-          className="mt-2 w-full resize-none rounded-2xl border border-shopink/16 bg-wall/65 px-3.5 py-2.5 text-[14px] leading-relaxed text-shopink outline-none transition placeholder:text-muted/65 focus:border-shopink focus:bg-sheet"
+          className="kept-input min-h-[96px] resize-none"
         />
-      </label>
+      </div>
 
       {state.error ? (
-        <p role="alert" className="mt-3 text-[12.5px] text-danger">
+        <Alert variant="error" className="mt-4">
           {state.error}
-        </p>
+        </Alert>
       ) : null}
 
       <button
         type="submit"
         disabled={pending || rating === 0}
-        className="press mt-5 w-full rounded-full bg-lime px-4 py-3 text-[14px] font-semibold text-shopink transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
+        className="kept-btn kept-btn-primary kept-btn-lg mt-5 w-full"
       >
-        {pending ? "Sending…" : "Send rating"}
+        {pending ? "Sending…" : "Send rating →"}
       </button>
 
-      <p className="mt-3 text-center text-[11.5px] leading-relaxed text-muted">
-        Your rating is private.{googleUrl ? " You can also review the shop on Google." : ""}
+      <p className="mt-3 m-0 text-center text-[13px] leading-[19px] text-[var(--kept-ink-muted)]">
+        Your rating is private and goes to the shop.
+        {googleUrl ? " You can also review the shop on Google." : ""}
       </p>
     </form>
   );

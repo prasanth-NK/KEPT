@@ -269,23 +269,21 @@ export default async function JoinPage({
         </section>
       ) : null}
 
-      <main className="mx-auto flex w-full max-w-md flex-col px-5 py-8">
-        <header className="flex items-center justify-between">
-          <span className="flex items-center gap-2.5">
+      <main className="mx-auto flex w-full max-w-[430px] flex-col px-5 py-8">
+        <header className="flex items-center justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-2.5">
             <span
-              className="grid h-8 w-8 place-items-center rounded-full shadow-sm"
-              style={{ backgroundColor: material.accent }}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] text-[12px] font-extrabold"
+              style={{ backgroundColor: material.accent, color: material.accentText }}
             >
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: material.accentText }} />
+              {initials}
             </span>
-            <span className="font-display text-[15px] font-semibold tracking-[-0.02em]">{shop.name}</span>
+            <span className="truncate text-[16px] font-bold tracking-tight">{shop.name}</span>
           </span>
-          <span className="rounded-full border border-shopink/15 bg-sheet px-3 py-1 font-mono text-[9.5px] uppercase tracking-[0.16em] text-quiet">
-            Join
-          </span>
+          <Badge variant="neutral">Join</Badge>
         </header>
 
-        <div className="mt-6">
+        <div className="mt-5">
           <WalletPassFrame
             kind={face.kind}
             shopName={shop.name}
@@ -306,24 +304,34 @@ export default async function JoinPage({
           />
         </div>
 
-        <h1 className="mt-8 font-display text-[30px] font-medium leading-[1.06] tracking-[-0.04em]">
-          {allowance.paused ? "This card is paused." : `Get your ${cardWord}`}
+        <h1 className="mt-7 text-[32px] leading-[1.08] tracking-[-0.03em]">
+          {allowance.paused ? (
+            <span className="font-bold">This card is paused.</span>
+          ) : (
+            <>
+              <span className="sr-only">{`Get your ${cardWord}`}</span>
+              <span aria-hidden="true">
+                <span className="font-light">Get your</span>{" "}
+                <span className="font-extrabold">{cardWord}</span>
+              </span>
+            </>
+          )}
         </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-quiet">
+        <p className="mt-2 text-[15px] leading-[22px] text-[var(--kept-ink-muted)]">
           {allowance.paused
             ? `${shop.name} is not taking new cards right now. Ask the staff for news.`
             : `Type your first name. Your ${cardWord} goes into your phone in a few seconds.`}
         </p>
 
         {!allowance.paused && face.kind === "stamps" && shop.welcome_stamp ? (
-          <p className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-lime px-3.5 py-1.5 text-[12px] font-semibold text-shopink">
-            <span className="h-1.5 w-1.5 rounded-full bg-shopink" aria-hidden="true" />
+          <p className="mt-3.5 inline-flex w-fit items-center gap-2 rounded-full bg-[var(--kept-green-soft)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--kept-success)]">
+            <span className="h-2 w-2 rounded-full bg-[var(--kept-success)]" aria-hidden="true" />
             Your first stamp is on us
           </p>
         ) : null}
 
         {!allowance.paused && face.kind === "stamps" && ref && shop.referral_stamps > 0 ? (
-          <p className="mt-2 inline-flex w-fit rounded-full border border-shopink/15 bg-sheet px-3.5 py-1.5 text-[12px] text-quiet">
+          <p className="mt-2 inline-flex w-fit rounded-full border border-[var(--kept-border)] bg-[var(--kept-surface)] px-3.5 py-1.5 text-[13px] text-[var(--kept-ink)]">
             A friend sent you. You both get a stamp after your first visit.
           </p>
         ) : null}
@@ -335,13 +343,13 @@ export default async function JoinPage({
         ) : null}
 
         {allowance.paused ? (
-          <div className="mt-4 rounded-[26px] border border-shopink/15 bg-sheet p-5">
-            <p className="text-[12.5px] leading-relaxed text-quiet">
+          <div className="mt-4 rounded-[20px] border border-[var(--kept-border)] bg-[var(--kept-surface)] p-5">
+            <p className="m-0 text-[14px] leading-[20px] text-[var(--kept-ink-muted)]">
               A card already in a phone keeps working. Ask the staff when the shop opens again.
             </p>
           </div>
         ) : (
-          <div className="mt-4 rounded-[26px] border border-shopink/14 bg-sheet p-5 shadow-[0_18px_40px_-28px_rgba(20,20,16,0.2)]">
+          <div className="mt-4 rounded-[24px] border border-[var(--kept-border)] bg-[var(--kept-bg)] p-5 shadow-[var(--kept-shadow-sm)]">
             <JoinForm
               slug={shop.slug}
               refCode={ref || undefined}
@@ -351,7 +359,7 @@ export default async function JoinPage({
           </div>
         )}
 
-        <p className="mt-5 text-[12px] leading-relaxed text-quiet">
+        <p className="mt-5 text-[13px] leading-[19px] text-[var(--kept-ink-muted)]">
           {allowance.paused
             ? "Nothing is lost. The shop keeps every card and every stamp it collected."
             : face.coupon
