@@ -522,10 +522,15 @@ export async function sendMessageAction(_previous: FormState, formData: FormData
 }
 
 export async function runAutomationsAction(_previous: FormState): Promise<FormState> {
-  await requireStaff();
+  const session = await requireStaff();
+  if (!canManageShop(session.staff.role)) {
+    return { ...emptyFormState, error: "Only the owner or a manager can run this check." };
+  }
   const now = Date.now();
-  const due = await dueCampaignIds(now);
-  const result = await runAutomations(now);
+  // Only this shop's automations and queued sends are counted here. The
+  // background timer still checks every shop.
+  const due = await dueCampaignIds(now, session.shop.id);
+  const result = await runAutomations(now, session.shop.id);
   if (due.length > 0) wakeMessageWorker();
   revalidatePath("/counter/messages");
   revalidatePath("/counter/marketing");
