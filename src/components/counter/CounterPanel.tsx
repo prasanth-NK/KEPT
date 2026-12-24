@@ -239,6 +239,7 @@ export default function CounterPanel({
   const [scanPreparing, setScanPreparing] = useState(false);
   const [scanFailure, setScanFailure] = useState<{ at: number; message: string } | null>(null);
   const scanSubmitRef = useRef(false);
+  const lastResultWasScanRef = useRef(false);
   const [canScan, setCanScan] = useState(false);
   const [doubleStamps, setDoubleStamps] = useState(initialDoubleStamps);
   const [doubleBusy, setDoubleBusy] = useState(false);
@@ -308,6 +309,12 @@ export default function CounterPanel({
   // keypad and focuses the field most likely to need a fix.
   useEffect(() => {
     if (state.at === 0) return;
+    const fromScan = scanSubmitRef.current;
+    scanSubmitRef.current = false;
+    lastResultWasScanRef.current = fromScan;
+    if (fromScan && state.error) setScanFailure({ at: state.at, message: state.error });
+    else setScanFailure(null);
+
     if (soundOnRef.current) playCounterChime(Boolean(!state.error && state.member));
     setCode("");
     if (!state.error) setMemberCode("");
@@ -315,7 +322,7 @@ export default function CounterPanel({
       setView("card");
     } else {
       setView("entry");
-      if (state.error) codeRef.current?.focus();
+      if (state.error && !fromScan) codeRef.current?.focus();
       else memberRef.current?.focus();
     }
   }, [state.at, state.error, state.member]);
@@ -326,7 +333,7 @@ export default function CounterPanel({
   useEffect(() => {
     if (state.at === 0 || view !== "card" || typeof window === "undefined") return;
     if (window.matchMedia("(min-width: 1024px)").matches) {
-      if (state.error) codeRef.current?.focus({ preventScroll: true });
+      if (state.error && !lastResultWasScanRef.current) codeRef.current?.focus({ preventScroll: true });
       else memberRef.current?.focus({ preventScroll: true });
     } else {
       cardRef.current?.focus({ preventScroll: true });
@@ -359,6 +366,8 @@ export default function CounterPanel({
 
   function startNextCard() {
     stopScan();
+    setScanError("");
+    setScanFailure(null);
     setDismissedAt(state.at);
     setView("entry");
     window.requestAnimationFrame(() => {
@@ -369,6 +378,8 @@ export default function CounterPanel({
   }
 
   function pickMemberCode(nextMemberCode: string) {
+    setScanError("");
+    setScanFailure(null);
     setMemberCode(nextMemberCode);
     setCode("");
     window.requestAnimationFrame(() => {
@@ -576,17 +587,9 @@ export default function CounterPanel({
     };
   }, [scanning]);
 
-  // Remember which result came from a scan, so a failed scan shows at the top
-  // of the entry panel and a typed-code error stays under the code fields.
-  useEffect(() => {
-    if (state.at === 0) return;
-    const fromScan = scanSubmitRef.current;
-    scanSubmitRef.current = false;
-    if (fromScan && state.error) setScanFailure({ at: state.at, message: state.error });
-    else setScanFailure(null);
-  }, [state.at, state.error]);
-
-  const scanFailureIsCurrent = Boolean(scanFailure && scanFailure.at === state.at && state.error);
+  const scanFailureIsCurrent = Boolean(
+    scanFailure && scanFailure.at === state.at && state.error && !(state.at !== dismissedAt && state.member),
+  );
   const topMessage = scanError || (scanFailureIsCurrent && scanFailure ? scanFailure.message : "");
 
   const coupon = kind === "coupon";
