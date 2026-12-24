@@ -200,7 +200,6 @@ export async function markGoogleClick(input: { id: string; token: string; now: n
     `update reviews
         set google_clicked_ms = coalesce(google_clicked_ms, $3)
       where invite_id = $1
-        and rating >= 4
         and exists (select 1 from review_invites i where i.id = $1 and i.token = $2)
       returning id`,
     [input.id, input.token, input.now],
