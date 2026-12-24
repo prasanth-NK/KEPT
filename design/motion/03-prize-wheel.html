@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Prize wheel</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="motion.css"></head>
+<body data-moment="wheel"><div class="demo">
+<div class="demo-head"><span class="kept-brand" data-brand></span><span class="tag">Motion mockup · example data</span></div>
+<h1><span class="w-light">Prize</span> <span class="w-heavy">wheel</span></h1><p class="lead">The wheel speeds up, slows down naturally and stops with the prize the server chose under the pointer.</p>
+<div class="layout"><div><div class="stage wheelstage"><div class="kestrel-head"><span class="logo">KB</span><div><div style="font-weight:700;font-size:16px;">Kestrel Barbers</div><div style="font-size:14px;color:var(--kept-ink-muted);">Spin to win · card page · example data</div></div></div>
+<div class="wheelwrap"><div class="wheel"></div><div class="hub" aria-hidden="true">★</div><svg class="pointer" viewBox="0 0 26 32" aria-hidden="true"><path d="M3 2h20l-10 26z" fill="#111612" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>
+<div class="prize-result"><div class="l">You won</div><div class="p"></div><div class="s">Show this screen at the counter. The staff will hand it over.</div></div>
+<p class="wheelnote">One spin for this full card. Every spin wins a prize.</p></div><div class="controls"><button class="play" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span class="lbl">Play</span></button>
+<button class="switch" type="button" role="switch" aria-checked="false"><span class="track" aria-hidden="true"></span>Reduced motion: <span class="sw-state">Off</span></button></div>
+<p class="state" aria-live="polite"></p></div>
+<div class="notes"><h2>Where it plays</h2><ul><li>Customer's card web page, on a full Spin to win card.</li><li>The server picks the prize before the wheel moves.</li></ul></div></div></div>
+<script type="module" src="motion.js"></script></body></html>

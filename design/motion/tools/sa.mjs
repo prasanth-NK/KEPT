@@ -1,0 +1,11 @@
+import { launch, evaluate } from "./cdp.mjs";
+const b = await launch(9360);
+await b.S("Emulation.setDeviceMetricsOverride", { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
+await b.S("Page.navigate", { url: "file:///workspace/kept-design/motion/standalone/03-prize-wheel.html" });
+await new Promise(r => setTimeout(r, 1500));
+console.log(await evaluate(b.S, "String(!!window.__motion) + ' fonts:' + document.fonts.check('16px Figtree')"));
+await evaluate(b.S, "document.querySelector('.play').click()");
+await new Promise(r => setTimeout(r, 6000));
+console.log(await evaluate(b.S, "JSON.stringify(window.__wheelCheck)"));
+console.log(b.events.filter(e => e.method === "Runtime.exceptionThrown" || e.method === "Log.entryAdded").length);
+b.close();

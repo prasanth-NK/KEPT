@@ -1,0 +1,10 @@
+import { launch, evaluate, shot } from "./cdp.mjs";
+const b = await launch();
+await b.S("Emulation.setDeviceMetricsOverride", { width: 390, height: 900, deviceScaleFactor: 2, mobile: true });
+await b.S("Page.navigate", { url: "file:///workspace/kept-design/motion/01-stamp-landing.html" });
+await new Promise(r => setTimeout(r, 1500));
+console.log(await evaluate(b.S, "document.body.dataset.moment + ' ' + (window.__motion ? 'ready' : 'nomotion') + ' ' + document.querySelector('.state').textContent"));
+await shot(b.S, "/tmp/rv/m01-start.png");
+const errs = b.events.filter(e => e.method === "Runtime.exceptionThrown" || e.method === "Runtime.consoleAPICalled" || e.method === "Log.entryAdded").map(e => JSON.stringify(e.params).slice(0, 300));
+console.log(errs.join("\n"));
+b.close();
