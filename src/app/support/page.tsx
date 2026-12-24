@@ -3,7 +3,11 @@ import Link from "next/link";
 import FaqItem from "@/components/FaqItem";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { brand } from "@/lib/brand";
+import { supportEmail } from "@/lib/brand";
+
+// Render on each request, so the support address and company details come
+// from the running environment, not from the values at build time.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Support · Kept",
@@ -47,6 +51,7 @@ const faqs = [
 ];
 
 export default function SupportPage() {
+  const email = supportEmail();
   return (
     <main className="min-h-screen bg-wall text-shopink">
       <SiteHeader active="Questions" />
@@ -65,12 +70,14 @@ export default function SupportPage() {
           The things shop owners ask us before they print the poster. If your question is not here,
           write to us and a person will answer.
         </p>
-        <a
-          href={`mailto:${brand.supportEmail}?subject=Question%20about%20Kept`}
-          className="press mt-5 inline-flex items-center gap-2 rounded-full bg-lime px-5 py-3 text-[14.5px] font-medium text-shopink transition hover:bg-accent-hover"
-        >
-          Email {brand.supportEmail}
-        </a>
+        {email ? (
+          <a
+            href={`mailto:${email}?subject=Question%20about%20Kept`}
+            className="press mt-5 inline-flex items-center gap-2 rounded-full bg-lime px-5 py-3 text-[14.5px] font-medium text-shopink transition hover:bg-accent-hover"
+          >
+            Email {email}
+          </a>
+        ) : null}
       </section>
 
       <section className="mx-auto max-w-[900px] px-5 py-8 sm:px-8">

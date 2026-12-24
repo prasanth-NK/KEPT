@@ -5,6 +5,10 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { FREE_VISITS, PLANS } from "@/lib/billing/plans";
 
+// Render on each request, so the support address and company details come
+// from the running environment, not from the values at build time.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Prices · Kept",
   description:

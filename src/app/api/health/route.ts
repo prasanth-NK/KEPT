@@ -1,3 +1,4 @@
+import { supportEmail } from "@/lib/brand";
 import { db } from "@/lib/db";
 import { startMessageRunner } from "@/lib/messages/runner";
 import { loadSigner } from "@/lib/pass/certs";
@@ -35,9 +36,16 @@ export async function GET() {
     signerError = expose && error instanceof Error ? error.message : "signer_unavailable";
   }
 
+  // Settings the operator should fill in. A warning never changes ok or the status.
+  const warnings: string[] = [];
+  if (!supportEmail()) {
+    warnings.push("SUPPORT_EMAIL is not set. Pages, the poster and wallet passes show no support address.");
+  }
+
   return Response.json(
     {
       ok: database && signer !== "error",
+      warnings,
       database,
       databaseError,
       signer,

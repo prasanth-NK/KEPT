@@ -5,7 +5,7 @@ import HomeStory from "@/components/HomeStory";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import Studio from "@/components/Studio";
-import { brand } from "@/lib/brand";
+import { SUPPORT_PAGE_PATH, supportEmail } from "@/lib/brand";
 import { FREE_VISITS } from "@/lib/billing/plans";
 import { renderPass } from "@/lib/pass/service";
 import { baseUrlFrom } from "@/lib/request";
@@ -266,10 +266,10 @@ export default async function Page() {
                     Read all answers
                   </Link>
                   <a
-                    href={`mailto:${brand.supportEmail}`}
+                    href={supportEmail() ? `mailto:${supportEmail()}` : SUPPORT_PAGE_PATH}
                     className="inline-flex items-center px-2 py-2.5 text-[14px] text-quiet underline decoration-bottle decoration-2 underline-offset-4 hover:text-shopink"
                   >
-                    Email a person
+                    {supportEmail() ? "Email a person" : "Contact support"}
                   </a>
                 </div>
               </div>

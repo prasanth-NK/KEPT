@@ -28,13 +28,21 @@ see the messages. Leave `RESEND_API_URL` empty in production.
 
 ## 1. Pick the address
 
-Use a domain you own, for example `keptcards.com`:
+Use a domain you own. The examples below use `example.com`, a reserved name:
 
-- `EMAIL_FROM="Kept <hello@keptcards.com>"`
-- `SUPPORT_EMAIL="hello@keptcards.com"`
+- `EMAIL_FROM="Kept <hello@example.com>"`
+- `SUPPORT_EMAIL="hello@example.com"`
 
 Both values are environment variables. Do not put keys or addresses in the
-repository. Set them in Fly secrets or the host's environment panel.
+repository. On Amplify, set them as environment variables for the branch (see
+[the deployment guide](amplify-deployment.md)); on Fly, use secrets.
+
+`SUPPORT_EMAIL` is the one support address, used on the site, in the footer,
+on the terms, privacy, refunds and support pages, on the counter poster and on
+the back of wallet passes. It is optional. While it is empty, those places show
+no address and point to the support page instead, and `/api/health` lists
+`SUPPORT_EMAIL is not set` under `warnings`. The warning does not change the
+health result.
 
 ## 2. Add the domain in Resend
 
@@ -72,7 +80,7 @@ exists.
 Run the DNS check against the real domain:
 
 ```bash
-EMAIL_DOMAIN=keptcards.com npm run check:email-dns
+EMAIL_DOMAIN=example.com npm run check:email-dns
 ```
 
 Then press **Verify DNS** in Resend. Verification can take minutes or up to 72
