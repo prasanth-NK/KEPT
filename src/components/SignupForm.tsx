@@ -1,127 +1,107 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { signupAction } from "@/app/signup/actions";
-import WalletPassFrame from "@/components/WalletPassFrame";
+import { Alert } from "@/components/ui/Alert";
+import { WalletCardPreview, type WalletCardKind } from "@/components/ui/WalletCardPreview";
 import { CARD_MATERIALS } from "@/lib/cards/materials";
 import type { SignupState } from "@/lib/forms";
-import { money } from "@/lib/money";
-import {
-  SIGNUP_KINDS,
-  SIGNUP_KIND_UI,
-  type SignupKind,
-} from "@/lib/signup-kinds";
+import { SIGNUP_KINDS, SIGNUP_KIND_UI, type SignupKind } from "@/lib/signup-kinds";
 
 const initial: SignupState = { error: "" };
 
-const inputClass =
-  "mt-1.5 w-full rounded-[12px] border border-shopink/20 bg-wall/70 px-3.5 py-3 text-[14px] text-shopink outline-none transition placeholder:text-quiet/65 focus:border-shopink focus:bg-sheet";
+const rewardSuggestions: Record<SignupKind, string[]> = {
+  stamps: ["Free flat white", "Free sourdough loaf", "£5 off a trim", "Free pastry"],
+  spin: ["Free cut and finish", "10% off next visit", "Free dessert"],
+  points: ["Free scented candle", "Free coffee & pastry", "£10 off treatments"],
+  levels: ["Free pastry on Fridays", "20% member perk", "Priority booking"],
+  prepaid: ["10% bonus credit", "£5 welcome bonus"],
+  membership: ["Studio monthly pass", "Unlimited filter coffee"],
+  pack: ["10 classes bundle", "5 washes bundle"],
+  coupon: ["20% off your first order", "Free hot drink"],
+};
 
-const benefits = [
-  "A join page with its own printable QR poster",
-  "A live counter that runs on any browser or tablet",
-  "Edit rewards, finishes, and messages anytime",
-];
+const stepLabels = [
+  "Shop & card kind",
+  "Reward setup",
+  "Your details",
+  "Create password",
+] as const;
 
-function previewProps(kind: SignupKind, shopName: string, reward: string) {
+function shopInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+  if (words[0]) return words[0].slice(0, 2).toUpperCase();
+  return "AO";
+}
+
+function previewKindData(kind: SignupKind, reward: string) {
   const ui = SIGNUP_KIND_UI[kind];
-  const displayShop = shopName.trim() || "Marlow Coffee";
   const displayReward = reward.trim() || ui.placeholder;
-
   switch (kind) {
     case "spin":
       return {
-        label: "SPIN TO WIN",
-        value: "3",
-        target: "of 8",
-        toGo: "5 visits to spin",
+        kind: "spin" as WalletCardKind,
+        metricValue: "3/8",
+        stampsEarned: 3,
+        stampsTotal: 8,
         rewardLabel: "Top prize",
-        reward: displayReward,
-        dots: true,
-        earned: 3,
-        total: 8,
+        rewardText: displayReward,
       };
     case "points":
       return {
-        label: "POINTS",
-        value: "20",
-        unit: "points",
-        toGo: "40 more to redeem",
+        kind: "points" as WalletCardKind,
+        metricValue: "20",
+        pointsEarned: 20,
+        pointsGoal: 60,
         rewardLabel: "Next reward",
-        reward: displayReward,
-        dots: false,
-        earned: 20,
-        total: 60,
+        rewardText: displayReward,
       };
     case "levels":
       return {
-        label: "LEVELS",
-        value: "Regular",
-        toGo: "5 visits to Silver · Gold at 12",
+        kind: "levels" as WalletCardKind,
+        metricValue: "Regular",
+        levels: ["Regular", "Silver", "Gold"],
+        activeLevelIndex: 0,
         rewardLabel: "Top perk",
-        reward: displayReward,
-        dots: false,
-        earned: 4,
-        total: 12,
-      };
-    case "prepaid":
-      return {
-        label: "PREPAID",
-        value: money(2500),
-        toGo: "Ready to spend at the till",
-        rewardLabel: "Top-up bonus",
-        reward: displayReward,
-        dots: false,
-        earned: 5,
-        total: 8,
+        rewardText: displayReward,
       };
     case "membership":
       return {
-        label: "MEMBERSHIP",
-        value: "2",
-        target: "visits left",
-        toGo: "Renews monthly",
+        kind: "membership" as WalletCardKind,
+        metricValue: "2",
+        visitsLeft: 2,
+        validNote: "This month",
         rewardLabel: "Plan",
-        reward: displayReward,
-        dots: false,
-        earned: 1,
-        total: 2,
+        rewardText: displayReward,
       };
     case "pack":
       return {
-        label: "VISIT PACK",
-        value: "10",
-        target: "visits",
-        toGo: "Valid 180 days",
+        kind: "pack" as WalletCardKind,
+        metricValue: "10",
+        visitsLeft: 10,
+        validNote: "Valid for 180 days",
         rewardLabel: "Pack",
-        reward: displayReward,
-        dots: false,
-        earned: 7,
-        total: 10,
+        rewardText: displayReward,
       };
     case "coupon":
       return {
-        label: "COUPON",
-        value: "Ready",
-        toGo: "One use · 30 days",
+        kind: "coupon" as WalletCardKind,
+        metricValue: "1",
+        couponHeadline: "Ready to use",
+        couponNote: "Once only",
         rewardLabel: "Offer",
-        reward: displayReward,
-        coupon: true,
-        status: "Ready",
-        details: "Show at checkout to claim once.",
+        rewardText: displayReward,
       };
     default:
       return {
-        label: "STAMPS",
-        value: "1",
-        target: "of 8",
-        toGo: "7 stamps to go",
+        kind: "stamps" as WalletCardKind,
+        metricValue: "3/8",
+        stampsEarned: 3,
+        stampsTotal: 8,
         rewardLabel: "Reward",
-        reward: displayReward,
-        dots: true,
-        earned: 1,
-        total: 8,
+        rewardText: displayReward,
       };
   }
 }
@@ -135,90 +115,94 @@ export default function SignupForm({
   prepaidEnabled?: boolean;
   slow?: boolean;
 }) {
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [kind, setKind] = useState<SignupKind>(initialKind);
   const [shopName, setShopName] = useState("");
   const [reward, setReward] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [clientError, setClientError] = useState("");
   const [startedAt] = useState(() => Date.now());
   const [state, action, pending] = useActionState(signupAction, initial);
 
+  useEffect(() => {
+    if (!state.error) return;
+    if (/email|account/i.test(state.error)) setStep(3);
+    else if (/password/i.test(state.error)) setStep(4);
+    else if (/reward|offer/i.test(state.error)) setStep(2);
+    else if (/shop/i.test(state.error)) setStep(1);
+  }, [state.error]);
+
+  const availableKinds = SIGNUP_KINDS.filter((id) => prepaidEnabled || id !== "prepaid");
   const ui = SIGNUP_KIND_UI[kind];
   const material = CARD_MATERIALS[kind];
-  const preview = previewProps(kind, shopName, reward);
+  const preview = previewKindData(kind, reward);
+  const displayError = clientError || state.error;
+
+  function nextStep() {
+    setClientError("");
+    if (step === 1 && shopName.trim().length < 2) {
+      setClientError("Enter your shop name (at least 2 characters).");
+      return;
+    }
+    if (step === 2 && reward.trim().length < 2) {
+      setClientError(`Enter your ${ui.rewardLabel.toLowerCase()} text (at least 2 characters).`);
+      return;
+    }
+    if (step === 3) {
+      if (ownerName.trim().length < 2) {
+        setClientError("Enter your name (at least 2 characters).");
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setClientError("Enter a valid email address.");
+        return;
+      }
+    }
+    setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : 4));
+  }
+
+  function prevStep() {
+    setClientError("");
+    setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : 1));
+  }
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[0.94fr_1.06fr] lg:items-start lg:gap-14">
-      <section className="lg:sticky lg:top-24">
-        <div className="rise inline-flex items-center gap-2.5 rounded-full border border-shopink/15 bg-sheet px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-quiet">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lime" />
-          <span>New shop · Live preview</span>
+    <div className="grid items-start gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
+      {/* Left: Guided 4-step signup card */}
+      <section className="rounded-[28px] border border-[var(--kept-border)] bg-[var(--kept-bg)] p-6 shadow-[var(--kept-shadow-sm)] sm:p-9">
+        {/* Progress bar */}
+        <div className="mb-6">
+          <div className="mb-2 flex items-center justify-between text-[13px] font-semibold text-[var(--kept-ink-muted)]">
+            <span>
+              Question {step} of 4 · {stepLabels[step - 1]}
+            </span>
+            <span>Your shop.</span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--kept-border)]">
+            <div
+              className="h-full rounded-full bg-[var(--kept-ink)] transition-all duration-200"
+              style={{ width: `${step * 25}%` }}
+            />
+          </div>
         </div>
-
-        <h1 className="rise rise-1 mt-5 font-display text-[48px] font-medium leading-[0.92] tracking-[-0.055em] sm:text-[68px] sm:leading-[0.9]">
-          Your shop.
-          <br />
-          Your card.
-        </h1>
-
-        <p className="rise rise-2 mt-4 max-w-[42ch] text-[16px] leading-[1.58] text-quiet">
-          Pick a card format and name your shop. Your live pass preview updates as you type.
-        </p>
-
-        <div className="rise rise-2 mt-7 max-w-[390px]">
-          <WalletPassFrame
-            kind={kind}
-            shopName={shopName.trim() || "Marlow Coffee"}
-            material={material}
-            {...preview}
-          />
-          <p className="mt-2.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted">
-            Preview · {material.finish}
-          </p>
-        </div>
-
-        <ul className="mt-7 space-y-2.5">
-          {benefits.map((benefit) => (
-            <li key={benefit} className="flex items-center gap-2.5 text-[14px] text-quiet">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime" aria-hidden="true" />
-              {benefit}
-            </li>
-          ))}
-        </ul>
-
-        <p className="mt-6 max-w-[42ch] text-[13.5px] leading-relaxed text-quiet">
-          One card format per shop, locked once your first customer joins. Rather have us build it?{" "}
-          <Link
-            href="/design"
-            className="font-medium text-shopink underline decoration-bottle decoration-2 underline-offset-4"
-          >
-            We&apos;ll design your card for free.
-          </Link>
-        </p>
-      </section>
-
-      <section className="rounded-[34px] border border-shopink/14 bg-sheet p-6 shadow-[0_28px_60px_-34px_rgba(20,20,16,0.2)] sm:p-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-[28px] font-medium leading-tight tracking-[-0.04em]">
-            Make your shop
-          </h2>
-          <span className="rounded-full bg-wall px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-quiet">
-            Apple &amp; Google Wallet
-          </span>
-        </div>
-        <p className="mt-1.5 text-[13.5px] text-quiet">
-          First 100 visits free. No card needed.
-        </p>
 
         {slow ? (
-          <p
-            role="alert"
-            className="mt-4 rounded-[16px] border border-warning/30 bg-warning-bg px-4 py-3 text-[12px] text-warning"
-          >
+          <Alert variant="warning" className="mb-5">
             Too many tries. Wait a minute and try again.
-          </p>
+          </Alert>
         ) : null}
 
-        <form action={action} className="mt-6">
+        {displayError ? (
+          <Alert variant="error" className="mb-5">
+            <span id="signup-error">{displayError}</span>
+          </Alert>
+        ) : null}
+
+        <form action={action} noValidate={false}>
           <input type="hidden" name="startedAt" value={startedAt} />
+          <input type="hidden" name="kind" value={kind} />
           <div aria-hidden="true" className="absolute left-[-9999px] top-auto h-px w-px overflow-hidden">
             <label>
               Company website
@@ -226,163 +210,356 @@ export default function SignupForm({
             </label>
           </div>
 
-          <fieldset>
-            <legend className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
-              Card kind
-            </legend>
-            <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {SIGNUP_KINDS.filter((id) => prepaidEnabled || id !== "prepaid").map((id) => {
-                const option = SIGNUP_KIND_UI[id];
-                const mat = CARD_MATERIALS[id];
-                const selected = kind === id;
-                return (
-                  <label
-                    key={id}
-                    className={`press flex cursor-pointer items-center justify-center gap-2 rounded-[14px] border px-2.5 py-[11px] transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-bottle ${
-                      selected
-                        ? "border-shopink bg-shopink text-wall shadow-[0_10px_20px_-14px_rgba(20,20,16,0.45)]"
-                        : "border-shopink/15 bg-wall/65 text-shopink hover:border-shopink/40"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="kindChoice"
-                      value={id}
-                      checked={selected}
-                      onChange={() => setKind(id)}
-                      className="sr-only"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ background: mat.accent }}
-                    />
-                    <span className="truncate text-[12.5px] font-medium">{option.label}</span>
-                  </label>
-                );
-              })}
-            </div>
-            <input type="hidden" name="kind" value={kind} />
-            <p className="mt-2.5 text-[12px] leading-relaxed text-quiet">{ui.note}</p>
-          </fieldset>
+          {/* Step 1: Card kind + Shop name */}
+          <div className={step === 1 ? "block" : "hidden"}>
+            <h1 className="m-0 text-[34px] leading-[1.1] tracking-[-0.03em] sm:text-[42px] sm:leading-[46px]">
+              <span className="font-light">What is your shop</span>{" "}
+              <span className="font-extrabold">called?</span>
+            </h1>
+            <p className="mt-2.5 text-[16px] leading-[24px] text-[var(--kept-ink-muted)]">
+              Pick from {prepaidEnabled ? "eight card kinds" : "seven card kinds"} and name your
+              shop. First 100 visits free. No card needed.
+            </p>
 
-          <div className="mt-5 space-y-4 border-t border-shopink/12 pt-5">
-            <label className="block">
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
+            <fieldset className="mt-6">
+              <legend className="kept-field-label">Card kind</legend>
+              <div className="flex flex-wrap gap-2">
+                {availableKinds.map((id) => {
+                  const option = SIGNUP_KIND_UI[id];
+                  const mat = CARD_MATERIALS[id];
+                  const selected = kind === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setKind(id);
+                        setClientError("");
+                      }}
+                      aria-pressed={selected}
+                      className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors ${
+                        selected
+                          ? "border-[var(--kept-ink)] bg-[var(--kept-ink)] text-white"
+                          : "border-[var(--kept-border-strong)] bg-[var(--kept-bg)] text-[var(--kept-ink)] hover:bg-[var(--kept-surface)]"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: mat.accent }}
+                      />
+                      <span>{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[13px] text-[var(--kept-ink-muted)]">{ui.note}</p>
+            </fieldset>
+
+            <div className="mt-5">
+              <label htmlFor="signup-shopName" className="kept-field-label">
                 Shop name
-              </span>
+              </label>
               <input
+                id="signup-shopName"
                 name="shopName"
                 required
                 minLength={2}
                 maxLength={60}
                 autoComplete="organization"
                 value={shopName}
-                onChange={(event) => setShopName(event.target.value)}
-                aria-invalid={state.error ? true : undefined}
-                aria-describedby={state.error ? "signup-error" : undefined}
-                placeholder="Marlow Coffee"
-                className={inputClass}
+                onChange={(e) => {
+                  setShopName(e.target.value);
+                  setClientError("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    nextStep();
+                  }
+                }}
+                aria-invalid={displayError ? true : undefined}
+                placeholder="e.g. Alder & Oat"
+                className={`kept-input ${displayError && step === 1 ? "kept-input-error" : ""}`}
               />
-            </label>
+              <p className="mt-1.5 text-[13px] text-[var(--kept-ink-muted)]">
+                Shown at the top of your wallet card and A4 counter poster.
+              </p>
+            </div>
 
-            <label className="block">
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
+            <div className="mt-7 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={nextStep}
+                className="kept-btn kept-btn-primary kept-btn-lg min-w-[190px]"
+              >
+                Continue →
+              </button>
+            </div>
+          </div>
+
+          {/* Step 2: Reward setup */}
+          <div className={step === 2 ? "block" : "hidden"}>
+            <h2 className="m-0 text-[34px] leading-[1.1] tracking-[-0.03em] sm:text-[42px] sm:leading-[46px]">
+              <span className="font-light">What do regulars earn</span>
+              <br />
+              <span className="font-extrabold">on a full card?</span>
+            </h2>
+            <p className="mt-2.5 text-[16px] leading-[24px] text-[var(--kept-ink-muted)]">
+              Your live wallet card updates as you type. You can change this any time later.
+            </p>
+
+            <div className="mt-6">
+              <label htmlFor="signup-reward" className="kept-field-label">
                 {ui.rewardLabel}
-              </span>
+              </label>
               <input
+                id="signup-reward"
                 name="reward"
                 required
                 minLength={2}
                 maxLength={60}
                 value={reward}
-                onChange={(event) => setReward(event.target.value)}
+                onChange={(e) => {
+                  setReward(e.target.value);
+                  setClientError("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    nextStep();
+                  }
+                }}
                 placeholder={ui.placeholder}
-                className={inputClass}
+                className={`kept-input ${displayError && step === 2 ? "kept-input-error" : ""}`}
               />
-            </label>
+            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
+            <div className="mt-4">
+              <div className="mb-2 text-[13px] font-semibold text-[var(--kept-ink-muted)]">
+                Popular UK shop rewards
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {rewardSuggestions[kind].map((chip) => {
+                  const active = reward === chip;
+                  return (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => {
+                        setReward(chip);
+                        setClientError("");
+                      }}
+                      className={`min-h-[44px] cursor-pointer rounded-full border px-4 text-[14px] font-semibold transition-colors ${
+                        active
+                          ? "border-[var(--kept-ink)] bg-[var(--kept-ink)] text-white"
+                          : "border-[var(--kept-border-strong)] bg-[var(--kept-bg)] text-[var(--kept-ink)] hover:bg-[var(--kept-surface)]"
+                      }`}
+                    >
+                      {chip}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-7 flex items-center gap-3">
+              <button type="button" onClick={prevStep} className="kept-btn kept-btn-secondary kept-btn-lg">
+                ← Back
+              </button>
+              <button
+                type="button"
+                onClick={nextStep}
+                className="kept-btn kept-btn-primary kept-btn-lg min-w-[190px]"
+              >
+                Continue →
+              </button>
+            </div>
+          </div>
+
+          {/* Step 3: Owner details */}
+          <div className={step === 3 ? "block" : "hidden"}>
+            <h2 className="m-0 text-[34px] leading-[1.1] tracking-[-0.03em] sm:text-[42px] sm:leading-[46px]">
+              <span className="font-light">Who is looking after</span>{" "}
+              <span className="font-extrabold">this shop?</span>
+            </h2>
+            <p className="mt-2.5 text-[16px] leading-[24px] text-[var(--kept-ink-muted)]">
+              You can invite staff with their own login once your shop is ready.
+            </p>
+
+            <div className="mt-6 space-y-4">
+              <div>
+                <label htmlFor="signup-ownerName" className="kept-field-label">
                   Your name
-                </span>
+                </label>
                 <input
+                  id="signup-ownerName"
                   name="ownerName"
                   required
                   minLength={2}
                   maxLength={60}
                   autoComplete="name"
-                  placeholder="Maya D'Souza"
-                  className={inputClass}
+                  value={ownerName}
+                  onChange={(e) => {
+                    setOwnerName(e.target.value);
+                    setClientError("");
+                  }}
+                  placeholder="Maya Patel"
+                  className="kept-input"
                 />
-              </label>
-              <label className="block">
-                <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
-                  Email
-                </span>
+              </div>
+              <div>
+                <label htmlFor="signup-email" className="kept-field-label">
+                  Work email
+                </label>
                 <input
+                  id="signup-email"
                   name="email"
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder="you@yourshop.com"
-                  className={inputClass}
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setClientError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      nextStep();
+                    }
+                  }}
+                  placeholder="maya@alderandoat.co.uk"
+                  className={`kept-input ${displayError && step === 3 ? "kept-input-error" : ""}`}
                 />
-              </label>
+              </div>
             </div>
 
-            <label className="block">
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
+            <div className="mt-7 flex items-center gap-3">
+              <button type="button" onClick={prevStep} className="kept-btn kept-btn-secondary kept-btn-lg">
+                ← Back
+              </button>
+              <button
+                type="button"
+                onClick={nextStep}
+                className="kept-btn kept-btn-primary kept-btn-lg min-w-[190px]"
+              >
+                Continue →
+              </button>
+            </div>
+          </div>
+
+          {/* Step 4: Password + Create */}
+          <div className={step === 4 ? "block" : "hidden"}>
+            <h2 className="m-0 text-[34px] leading-[1.1] tracking-[-0.03em] sm:text-[42px] sm:leading-[46px]">
+              <span className="font-light">Choose a password</span>{" "}
+              <span className="font-extrabold">and open your shop.</span>
+            </h2>
+            <p className="mt-2.5 text-[16px] leading-[24px] text-[var(--kept-ink-muted)]">
+              First 100 visits free. No card needed. Your guided setup checklist opens next.
+            </p>
+
+            <div className="mt-6">
+              <label htmlFor="signup-password" className="kept-field-label">
                 Password
-              </span>
+              </label>
               <input
+                id="signup-password"
                 name="password"
                 type="password"
                 required
                 minLength={8}
                 maxLength={200}
                 autoComplete="new-password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setClientError("");
+                }}
                 placeholder="At least 8 characters"
-                className={inputClass}
+                className={`kept-input ${displayError && step === 4 ? "kept-input-error" : ""}`}
               />
-            </label>
+              <p className="mt-1.5 text-[13px] text-[var(--kept-ink-muted)]">
+                Use at least 8 characters.
+              </p>
+            </div>
+
+            {pending ? (
+              <div className="mt-5 space-y-2 rounded-[16px] border border-[var(--kept-border)] bg-[var(--kept-surface)] p-4 text-[14px]">
+                <div className="font-bold text-[var(--kept-ink)]">
+                  Setting up {shopName.trim() || "your shop"}…
+                </div>
+                <div className="text-[var(--kept-success)]">✓ Apple &amp; Google Wallet pass template</div>
+                <div className="text-[var(--kept-ink)]">Generating A4 counter poster &amp; join page…</div>
+              </div>
+            ) : null}
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={prevStep}
+                disabled={pending}
+                className="kept-btn kept-btn-secondary kept-btn-lg"
+              >
+                ← Back
+              </button>
+              <button
+                type="submit"
+                disabled={pending}
+                aria-busy={pending}
+                className="kept-btn kept-btn-primary kept-btn-lg min-w-[210px]"
+              >
+                {pending ? "Creating shop…" : "Create my shop"}
+              </button>
+            </div>
           </div>
-
-          {state.error ? (
-            <p
-              id="signup-error"
-              role="alert"
-              className="mt-4 rounded-xl border border-danger/30 bg-danger-bg px-3.5 py-3 text-[12.5px] leading-relaxed text-danger"
-            >
-              {state.error}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={pending}
-            aria-busy={pending}
-            className="press mt-5 w-full rounded-full bg-lime px-4 py-3.5 text-[15px] font-semibold text-shopink transition hover:bg-accent-hover disabled:opacity-50"
-          >
-            {pending ? "Making your shop…" : "Create my shop"}
-          </button>
-
-          <p className="mt-2.5 text-center text-[12px] text-quiet">
-            Your join page opens next.
-          </p>
-
-          <p className="mt-4 border-t border-shopink/12 pt-4 text-center text-[13px] text-quiet">
-            Already have a shop?{" "}
-            <Link
-              href="/staff/login"
-              className="font-semibold text-shopink underline decoration-bottle decoration-2 underline-offset-4"
-            >
-              Sign in
-            </Link>
-          </p>
         </form>
+
+        <p className="mt-6 border-t border-[var(--kept-border)] pt-4 text-[13.5px] text-[var(--kept-ink-muted)]">
+          One card format per shop. Rather have us build it?{" "}
+          <Link href="/design" className="font-semibold text-[var(--kept-ink)] underline underline-offset-4">
+            We&apos;ll design your card for free.
+          </Link>
+        </p>
       </section>
+
+      {/* Right: Live wallet card preview */}
+      <aside className="lg:sticky lg:top-24">
+        <div className="mx-auto max-w-[360px]">
+          <WalletCardPreview
+            shopName={shopName.trim() || "Alder & Oat"}
+            location="Your shop preview"
+            initials={shopInitials(shopName.trim() || "Alder Oat")}
+            background={material.surface}
+            foreground={material.foreground}
+            accent={material.accent}
+            accentForeground={material.accentText}
+            muted={material.muted}
+            isLight={material.isLight}
+            kind={preview.kind}
+            metricValue={preview.metricValue}
+            stampsEarned={preview.stampsEarned}
+            stampsTotal={preview.stampsTotal}
+            pointsEarned={preview.pointsEarned}
+            pointsGoal={preview.pointsGoal}
+            visitsLeft={preview.visitsLeft}
+            validNote={preview.validNote}
+            levels={preview.levels}
+            activeLevelIndex={preview.activeLevelIndex}
+            couponHeadline={preview.couponHeadline}
+            couponNote={preview.couponNote}
+            rewardLabel={preview.rewardLabel}
+            rewardText={preview.rewardText}
+            memberName="Hannah P."
+            memberCode="K4M8TA"
+          />
+          <p className="mt-3 text-center text-[13px] text-[var(--kept-ink-muted)]">
+            <strong className="text-[var(--kept-ink)]">Live preview</strong> — example shop data.
+            <br />
+            Works in Apple Wallet and Google Wallet.
+          </p>
+        </div>
+      </aside>
     </div>
   );
 }

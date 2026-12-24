@@ -16,7 +16,9 @@ export type WalletCardPreviewProps = {
   background: string;
   foreground?: string;
   accent: string;
+  accentForeground?: string;
   muted?: string;
+  isLight?: boolean;
   kind: WalletCardKind;
   kindLabel?: string;
   metricValue: string;
@@ -83,7 +85,9 @@ export function WalletCardPreview({
   background,
   foreground = "#fbf6ec",
   accent,
+  accentForeground = "#111612",
   muted,
+  isLight = false,
   kind,
   kindLabel,
   metricValue,
@@ -116,19 +120,22 @@ export function WalletCardPreview({
       coupon: "Coupon",
     }[kind] || "Stamps");
 
-  const secondaryColor = muted || "rgba(255, 255, 255, 0.72)";
+  const secondaryColor = muted || (isLight ? "rgba(17, 22, 18, 0.72)" : "rgba(255, 255, 255, 0.72)");
+  const subtleStroke = isLight ? "rgba(17, 22, 18, 0.22)" : "rgba(255, 255, 255, 0.22)";
+  const trackFill = isLight ? "rgba(17, 22, 18, 0.12)" : "rgba(255, 255, 255, 0.18)";
+  const dividerColor = isLight ? "rgba(17, 22, 18, 0.14)" : "rgba(255, 255, 255, 0.15)";
 
   return (
     <div
       className={`rounded-[22px] p-5 shadow-[var(--kept-shadow-card)] ${className}`.trim()}
-      style={{ backgroundColor: background, color: foreground }}
+      style={{ background, color: foreground }}
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <div
             className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] text-[12px] font-extrabold tracking-tight"
-            style={{ backgroundColor: accent, color: "#111612" }}
+            style={{ backgroundColor: accent, color: accentForeground }}
           >
             {initials}
           </div>
@@ -162,9 +169,9 @@ export function WalletCardPreview({
                   className="grid h-9 place-items-center rounded-full text-[12px] font-bold"
                   style={
                     filled
-                      ? { backgroundColor: accent, color: "#111612" }
+                      ? { backgroundColor: accent, color: accentForeground }
                       : {
-                          border: `1.5px solid rgba(255,255,255,0.22)`,
+                          border: `1.5px solid ${subtleStroke}`,
                           color: secondaryColor,
                         }
                   }
@@ -182,7 +189,7 @@ export function WalletCardPreview({
                 of {pointsGoal} points
               </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/20">
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: trackFill }}>
               <div
                 className="h-full rounded-full"
                 style={{
@@ -202,8 +209,8 @@ export function WalletCardPreview({
                   className="rounded-[10px] py-2 text-center text-[12px] font-bold"
                   style={
                     active
-                      ? { backgroundColor: accent, color: "#111612" }
-                      : { backgroundColor: "rgba(255,255,255,0.12)", color: foreground }
+                      ? { backgroundColor: accent, color: accentForeground }
+                      : { backgroundColor: trackFill, color: foreground }
                   }
                 >
                   {lvl}
@@ -239,7 +246,10 @@ export function WalletCardPreview({
       </div>
 
       {/* Reward & member */}
-      <div className="flex items-end justify-between gap-3 border-t border-white/15 pt-3.5 text-[12px]">
+      <div
+        className="flex items-end justify-between gap-3 pt-3.5 text-[12px]"
+        style={{ borderTop: `1px solid ${dividerColor}` }}
+      >
         <div className="min-w-0">
           <div style={{ color: secondaryColor }}>{rewardLabel}</div>
           <div className="truncate font-semibold">{rewardText}</div>
