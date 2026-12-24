@@ -68,7 +68,7 @@ export async function addStamp(serial: string): Promise<CardRow | null> {
         set content = jsonb_set(
               content,
               '{stamps}',
-              to_jsonb(least((content->>'stamps')::int + 1, (content->>'stampsNeeded')::int))
+              to_jsonb(greatest((content->>'stamps')::int, least((content->>'stamps')::int + 1, (content->>'stampsNeeded')::int)))
             ),
             version = version + 1,
             updated_ms = $2
@@ -137,7 +137,7 @@ export async function stampCard(
               jsonb_set(
                 content,
                 '{stamps}',
-                to_jsonb(least((content->>'stamps')::int + 1, (content->>'stampsNeeded')::int))
+                to_jsonb(greatest((content->>'stamps')::int, least((content->>'stamps')::int + 1, (content->>'stampsNeeded')::int)))
               ),
               '{note}',
               to_jsonb($5::text)
@@ -252,7 +252,7 @@ export async function addBonusStampsWith(
                 jsonb_set(
                   content,
                   '{stamps}',
-                  to_jsonb(least((content->>'stamps')::int + $2::int, (content->>'stampsNeeded')::int))
+                  to_jsonb(greatest((content->>'stamps')::int, least((content->>'stamps')::int + $2::int, (content->>'stampsNeeded')::int)))
                 ),
                 '{note}',
                 to_jsonb($3::text)
