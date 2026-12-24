@@ -256,7 +256,7 @@ export async function stampByCode(input: {
     updated.serial,
   );
 
-  emitShopWebhook(input.session.shop, "visit.stamped", {
+  await emitShopWebhook(input.session.shop, "visit.stamped", {
     serial: updated.serial,
     memberCode,
     memberName: updated.content.memberName,
@@ -710,7 +710,7 @@ async function addPointsAtCounter(input: {
     latest.serial,
   );
 
-  emitShopWebhook(input.session.shop, "visit.stamped", {
+  await emitShopWebhook(input.session.shop, "visit.stamped", {
     serial: latest.serial,
     memberCode: input.memberCode,
     memberName: latest.content.memberName,
@@ -792,7 +792,7 @@ async function redeemPointsReward(input: {
     updated.serial,
   );
 
-  emitShopWebhook(input.session.shop, "reward.redeemed", {
+  await emitShopWebhook(input.session.shop, "reward.redeemed", {
     serial: updated.serial,
     memberCode: updated.member_code ?? updated.content.memberCode,
     memberName: updated.content.memberName,
@@ -1212,7 +1212,7 @@ export async function redeemReward(input: {
       `${input.session.staff.name} handed over ${prize} to ${updated.content.memberName}`,
       updated.serial,
     );
-    emitShopWebhook(input.session.shop, "reward.redeemed", {
+    await emitShopWebhook(input.session.shop, "reward.redeemed", {
       serial: updated.serial,
       memberCode: updated.member_code ?? updated.content.memberCode,
       memberName: updated.content.memberName,
@@ -1280,7 +1280,7 @@ export async function redeemReward(input: {
     updated.serial,
   );
 
-  emitShopWebhook(input.session.shop, "reward.redeemed", {
+  await emitShopWebhook(input.session.shop, "reward.redeemed", {
     serial: updated.serial,
     memberCode: updated.member_code ?? updated.content.memberCode,
     memberName: updated.content.memberName,

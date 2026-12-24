@@ -1,10 +1,10 @@
 import { db } from "@/lib/db";
 import type { CardRow } from "@/lib/pass/types";
-import { markBirthdayYear, markSecondVisitBooster, markWinback } from "@/lib/repo";
+import { claimBirthdayYear, claimSecondVisitBooster, claimWinback } from "@/lib/repo";
 import { serverBaseUrl } from "@/lib/request";
 import { allShops, getShop, type Shop } from "@/lib/shops";
 import { deliverBonus, deliverMessage } from "./deliver";
-import { shopDate } from "./quiet";
+import { isQuietHour, shopDate, shopHour } from "./quiet";
 
 export type AutomationResult = {
   birthdays: number;
@@ -12,6 +12,10 @@ export type AutomationResult = {
   secondVisits: number;
   skipped: number;
 };
+
+function supportsBirthdayStamp(cardType: string): boolean {
+  return cardType === "stamps" || cardType === "spin" || cardType === "levels";
+}
 
 async function sendBirthdays(shop: Shop, now: number): Promise<{ sent: number; skipped: number }> {
   const today = shopDate(now, shop.timezone);
@@ -30,19 +34,34 @@ async function sendBirthdays(shop: Shop, now: number): Promise<{ sent: number; s
   const baseUrl = serverBaseUrl();
 
   for (const card of res.rows) {
-    const text = `Happy birthday, ${card.content.memberName}. One stamp is on us.`;
-    const result = await deliverBonus({
-      shop,
-      serial: card.serial,
-      text,
-      kind: "birthday",
-      baseUrl,
-      now,
-    });
-    // Mark the year even when the weekly cap stops the message. No retry loop.
-    await markBirthdayYear(card.serial, today.year);
-    if (result === "sent") sent += 1;
-    else skipped += 1;
+    // Claim before sending so concurrent workers or cron ticks cannot send twice.
+    if (!(await claimBirthdayYear(card.serial, today.year))) continue;
+
+    if (supportsBirthdayStamp(card.card_type)) {
+      const text = `Happy birthday, ${card.content.memberName}. One stamp is on us.`;
+      const result = await deliverBonus({
+        shop,
+        serial: card.serial,
+        text,
+        kind: "birthday",
+        baseUrl,
+        now,
+      });
+      if (result === "sent") sent += 1;
+      else skipped += 1;
+    } else {
+      const text = `Happy birthday, ${card.content.memberName}. Show your card at ${shop.name} today.`;
+      const result = await deliverMessage({
+        shop,
+        serial: card.serial,
+        text,
+        kind: "birthday",
+        baseUrl,
+        now,
+      });
+      if (result === "sent") sent += 1;
+      else skipped += 1;
+    }
   }
 
   return { sent, skipped };
@@ -50,13 +69,14 @@ async function sendBirthdays(shop: Shop, now: number): Promise<{ sent: number; s
 
 async function sendWinbacks(shop: Shop, now: number): Promise<{ sent: number; skipped: number }> {
   const pg = await db();
+  const cutoff = now - 30 * 86_400_000;
   const cards = await pg.query<CardRow>(
     `select * from cards
       where shop_id = $1
         and visits >= 2
         and last_stamp_ms > 0
         and last_winback_ms < $2`,
-    [shop.id, now - 30 * 86_400_000],
+    [shop.id, cutoff],
   );
   if (cards.rows.length === 0) return { sent: 0, skipped: 0 };
 
@@ -82,8 +102,6 @@ async function sendWinbacks(shop: Shop, now: number): Promise<{ sent: number; sk
     const times = visits.get(card.serial) ?? [card.last_stamp_ms];
     let threshold = 14 * 86_400_000;
 
-    // Two visit times give a real gap. A card with one recorded stamp still
-    // gets the 14-day floor, so a quiet regular is not missed.
     if (times.length >= 2) {
       const visitGaps: number[] = [];
       for (let i = 1; i < times.length; i += 1) {
@@ -98,6 +116,8 @@ async function sendWinbacks(shop: Shop, now: number): Promise<{ sent: number; sk
     }
 
     if (now - card.last_stamp_ms <= threshold) continue;
+    // Claim before sending so another worker cannot send a duplicate win-back.
+    if (!(await claimWinback(card.serial, now, cutoff))) continue;
 
     const text = `We miss you at ${shop.name}. Your card is ready when you are.`;
     const result = await deliverMessage({
@@ -108,7 +128,6 @@ async function sendWinbacks(shop: Shop, now: number): Promise<{ sent: number; sk
       baseUrl,
       now,
     });
-    await markWinback(card.serial, now);
     if (result === "sent") sent += 1;
     else skipped += 1;
   }
@@ -117,8 +136,7 @@ async function sendWinbacks(shop: Shop, now: number): Promise<{ sent: number; sk
 }
 
 /**
- * Massive Rocket "Second Purchase" loop: nudge members who joined 2–10 days ago
- * with at most 1 staff visit so they convert into repeat regulars.
+ * Second-visit nudge for members who joined 2-10 days ago with at most 1 staff visit.
  */
 async function sendSecondVisitBoosters(
   shop: Shop,
@@ -145,8 +163,11 @@ async function sendSecondVisitBoosters(
   const baseUrl = serverBaseUrl();
 
   for (const card of cards.rows) {
+    // Claim before sending so concurrent ticks never message the same card twice.
+    if (!(await claimSecondVisitBooster(card.serial, now))) continue;
+
     const text =
-      shop.card_type === "stamps"
+      card.card_type === "stamps"
         ? `Come back to ${shop.name} this week — your card is one scan closer to ${shop.reward}.`
         : `Ready for your next visit at ${shop.name}? Open your card in Wallet when you drop by.`;
     const result = await deliverMessage({
@@ -157,7 +178,6 @@ async function sendSecondVisitBoosters(
       baseUrl,
       now,
     });
-    await markSecondVisitBooster(card.serial, now);
     if (result === "sent") sent += 1;
     else skipped += 1;
   }
@@ -166,11 +186,15 @@ async function sendSecondVisitBoosters(
 }
 
 /**
- * Run the birthday, win-back and second-visit checks. With no shop, every shop
- * is checked; the background timer uses that. With a shop id, only that shop
- * is checked and the counts are for that shop alone.
+ * Run birthday, win-back and second-visit checks. Scheduled runs respect each
+ * shop's quiet hours and leave cards unclaimed until daytime.
  */
-export async function runAutomations(now = Date.now(), shopId?: string): Promise<AutomationResult> {
+export async function runAutomations(
+  now = Date.now(),
+  shopId?: string,
+  options: { respectQuietHours?: boolean } = {},
+): Promise<AutomationResult> {
+  const respectQuietHours = options.respectQuietHours ?? true;
   const shops = shopId ? [await getShop(shopId)].filter((shop): shop is Shop => shop !== null) : await allShops();
   let birthdays = 0;
   let winbacks = 0;
@@ -178,6 +202,10 @@ export async function runAutomations(now = Date.now(), shopId?: string): Promise
   let skipped = 0;
 
   for (const shop of shops) {
+    if (respectQuietHours && isQuietHour(shopHour(now, shop.timezone), shop.quiet_start, shop.quiet_end)) {
+      continue;
+    }
+
     if (shop.birthday_bonus) {
       const result = await sendBirthdays(shop, now);
       birthdays += result.sent;

@@ -449,6 +449,23 @@ create index if not exists staff_shop_idx on staff (shop_id);
 create index if not exists sessions_expiry_idx on sessions (expires_ms);
 create index if not exists stamps_shop_idx on stamps (shop_id, created_ms desc);
 create unique index if not exists cards_shop_code_idx on cards (shop_id, member_code);
+
+-- Outbound shop webhooks run as claimable jobs so restarts do not lose events.
+alter table webhook_deliveries
+  add column if not exists status text not null default 'sent'
+    check (status in ('pending', 'sending', 'sent', 'failed'));
+alter table webhook_deliveries
+  add column if not exists payload jsonb not null default '{}'::jsonb;
+alter table webhook_deliveries
+  add column if not exists attempts integer not null default 0;
+alter table webhook_deliveries
+  add column if not exists next_try_ms double precision;
+alter table webhook_deliveries
+  add column if not exists sending_ms double precision;
+alter table webhook_deliveries
+  add column if not exists sent_ms double precision;
+create index if not exists webhook_deliveries_due_idx
+  on webhook_deliveries (status, next_try_ms);
 `;
 
 /** The pool or a transaction. Both can run a query. */

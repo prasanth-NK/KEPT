@@ -103,7 +103,7 @@ export async function POST(request: Request) {
   const serial = typeof body.serial === "string" ? body.serial : "";
   if (!id) {
     const due = await dueCampaignIds(Date.now());
-    const result = await runAutomations();
+    const result = await runAutomations(Date.now(), undefined, { respectQuietHours: false });
     if (due.length > 0) wakeMessageWorker();
     return Response.json({ ...result, queued: due.length });
   }
