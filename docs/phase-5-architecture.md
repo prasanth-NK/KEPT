@@ -18,8 +18,8 @@ new service, no new dependency, and no queue.
 ### In scope
 
 1. **Private rating, then a Google review.** After N visits, the card gets a
-   one-tap rating page. A 4 or 5 shows the shop's Google review link. A 1 to 3
-   stays private and lands on a staff page.
+   one-tap rating page. Every rating stays private and lands on a staff page,
+   and every rating, whatever the score, then sees the same Google review link.
 2. **Bring a friend.** Every card gets a share link. A friend who joins through
    it and then gets a first stamp at the counter gives one bonus stamp to both.
 3. **Dated offer.** Staff create an offer with an end date. It goes out as a
@@ -345,11 +345,10 @@ POST rateAction
         where id = ? and used_ms is null returning id
       if no row: "You already rated this visit"
       insert reviews(...)
-  → if rating >= 4: show "Open Google" button
-  → if rating <= 3: show private thank-you
+  → show the same "Open Google" button for every rating, if the shop has a link
 
 POST googleAction
-  → require used invite + rating >= 4 + shop URL
+  → require a used invite with a saved rating + shop URL
   → set google_clicked_ms (first click only)
   → redirect to shop.google_review_url
 ```

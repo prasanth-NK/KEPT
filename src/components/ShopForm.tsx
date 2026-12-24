@@ -612,8 +612,8 @@ export default function ShopForm({
           <div className="text-[10.5px] uppercase tracking-[0.2em] text-muted">Growth</div>
           <p className="mt-1 text-[14px] leading-relaxed text-muted">
             {(kind === "stamps" || spin)
-              ? "A private rating first. A 4 or 5 then offers the Google link. A referral pays both cards after the friend's first stamp."
-              : "A private rating first. A 4 or 5 then offers the Google link. Referrals are off for this card kind."}
+              ? "A private rating first. Every rating then sees the same Google link. A referral pays both cards after the friend's first stamp."
+              : "A private rating first. Every rating then sees the same Google link. Referrals are off for this card kind."}
           </p>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
