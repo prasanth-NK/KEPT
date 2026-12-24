@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { currentStaff } from "@/lib/auth";
-import { brand } from "@/lib/brand";
+import { brand, supportEmail } from "@/lib/brand";
 import { pointsConfig } from "@/lib/points";
 import { buildPosterPdf } from "@/lib/pdf";
 import { baseUrlFrom } from "@/lib/request";
@@ -59,7 +59,7 @@ export async function GET() {
     accent: shop.colors.accent,
     joinUrl,
     brandName: brand.name,
-    supportEmail: brand.supportEmail,
+    supportEmail: supportEmail(),
   });
 
   return new NextResponse(new Uint8Array(pdf), {

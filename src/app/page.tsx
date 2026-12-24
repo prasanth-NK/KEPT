@@ -5,7 +5,7 @@ import HomeStory from "@/components/HomeStory";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import Studio from "@/components/Studio";
-import { brand } from "@/lib/brand";
+import { supportEmail } from "@/lib/brand";
 import { FREE_VISITS } from "@/lib/billing/plans";
 import { renderPass } from "@/lib/pass/service";
 import { baseUrlFrom } from "@/lib/request";
@@ -49,6 +49,7 @@ const faqs = [
 ];
 
 export default async function Page() {
+  const email = supportEmail();
   const baseUrl = baseUrlFrom(await headers());
   const { card } = await ensureSeed();
   const googleReady = googleConfigured();
@@ -265,12 +266,14 @@ export default async function Page() {
                   >
                     Read all answers
                   </Link>
-                  <a
-                    href={`mailto:${brand.supportEmail}`}
-                    className="inline-flex items-center px-2 py-2.5 text-[14px] text-quiet underline decoration-bottle decoration-2 underline-offset-4 hover:text-shopink"
-                  >
-                    Email a person
-                  </a>
+                  {email ? (
+                    <a
+                      href={`mailto:${email}`}
+                      className="inline-flex items-center px-2 py-2.5 text-[14px] text-quiet underline decoration-bottle decoration-2 underline-offset-4 hover:text-shopink"
+                    >
+                      Email a person
+                    </a>
+                  ) : null}
                 </div>
               </div>
 
