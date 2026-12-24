@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { ensureSeed } from "@/lib/seed";
 import { listCustomers } from "@/lib/shops";
+import { optedInCustomerCount } from "@/lib/marketing-consent";
 import CounterPageHeader from "@/components/counter/CounterPageHeader";
 
 export const dynamic = "force-dynamic";
@@ -19,14 +20,17 @@ export default async function CustomersPage({
   await ensureSeed();
   const { shop } = await requireStaff();
   const query = (await searchParams).q?.trim() ?? "";
-  const customers = await listCustomers(shop.id, query);
+  const [customers, optedInCount] = await Promise.all([
+    listCustomers(shop.id, query),
+    optedInCustomerCount(shop.id),
+  ]);
 
   return (
     <>
       <CounterPageHeader
         eyebrow="Customers"
         title="Customers"
-        description={`${customers.length} ${query ? "match" : customers.length === 1 ? "card" : "cards"} in this shop.`}
+        description={`${customers.length} ${query ? "match" : customers.length === 1 ? "card" : "cards"} in this shop · ${optedInCount} opted in to messages.`}
       >
         <div className="flex flex-wrap items-center gap-2">
           <a

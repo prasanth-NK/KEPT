@@ -1,10 +1,19 @@
 import { db } from "@/lib/db";
+import { isCardOptedIn, MARKETING_OPT_IN_SQL } from "@/lib/marketing-consent";
 import type { CardRow } from "@/lib/pass/types";
-import { markBirthdayYear, markSecondVisitBooster, markWinback } from "@/lib/repo";
+import {
+  addSilentBonusStamp,
+  markBirthdayYear,
+  markSecondVisitBooster,
+  markWinback,
+} from "@/lib/repo";
 import { serverBaseUrl } from "@/lib/request";
 import { allShops, type Shop } from "@/lib/shops";
+import { pushCardUpdate } from "@/lib/wallet/push";
 import { deliverBonus, deliverMessage } from "./deliver";
 import { shopDate } from "./quiet";
+
+export const NEUTRAL_SILENT_BIRTHDAY_NOTE = "Card updated";
 
 export type AutomationResult = {
   birthdays: number;
@@ -30,19 +39,37 @@ async function sendBirthdays(shop: Shop, now: number): Promise<{ sent: number; s
   const baseUrl = serverBaseUrl();
 
   for (const card of res.rows) {
-    const text = `Happy birthday, ${card.content.memberName}. One stamp is on us.`;
-    const result = await deliverBonus({
-      shop,
-      serial: card.serial,
-      text,
-      kind: "birthday",
-      baseUrl,
-      now,
-    });
-    // Mark the year even when the weekly cap stops the message. No retry loop.
+    const optedIn = await isCardOptedIn(card.serial);
+    if (optedIn) {
+      const text = `Happy birthday, ${card.content.memberName}. One stamp is on us.`;
+      const result = await deliverBonus({
+        shop,
+        serial: card.serial,
+        text,
+        kind: "birthday",
+        baseUrl,
+        now,
+      });
+      if (result !== "opted_out") {
+        // Mark the year even when the weekly cap stops the message. No retry loop.
+        await markBirthdayYear(card.serial, today.year);
+        if (result === "sent") sent += 1;
+        else skipped += 1;
+        continue;
+      }
+    }
+
+    // Not opted in (the usual case): award the birthday stamp silently with a
+    // neutral note, no birthday message, no alert, once a year, bypassing and
+    // not counting toward the weekly message cap.
+    const stamped = await addSilentBonusStamp(card.serial, NEUTRAL_SILENT_BIRTHDAY_NOTE, now);
     await markBirthdayYear(card.serial, today.year);
-    if (result === "sent") sent += 1;
-    else skipped += 1;
+    if (stamped) {
+      await pushCardUpdate(stamped.serial, baseUrl, { silent: true });
+      sent += 1;
+    } else {
+      skipped += 1;
+    }
   }
 
   return { sent, skipped };
@@ -53,6 +80,7 @@ async function sendWinbacks(shop: Shop, now: number): Promise<{ sent: number; sk
   const cards = await pg.query<CardRow>(
     `select * from cards
       where shop_id = $1
+        and ${MARKETING_OPT_IN_SQL}
         and visits >= 2
         and last_stamp_ms > 0
         and last_winback_ms < $2`,
@@ -108,6 +136,10 @@ async function sendWinbacks(shop: Shop, now: number): Promise<{ sent: number; sk
       baseUrl,
       now,
     });
+    if (result === "opted_out") {
+      skipped += 1;
+      continue;
+    }
     await markWinback(card.serial, now);
     if (result === "sent") sent += 1;
     else skipped += 1;
@@ -132,6 +164,7 @@ async function sendSecondVisitBoosters(
   const cards = await pg.query<CardRow>(
     `select * from cards
       where shop_id = $1
+        and ${MARKETING_OPT_IN_SQL}
         and card_type <> 'coupon'
         and visits <= 1
         and last_second_visit_ms = 0
@@ -157,6 +190,10 @@ async function sendSecondVisitBoosters(
       baseUrl,
       now,
     });
+    if (result === "opted_out") {
+      skipped += 1;
+      continue;
+    }
     await markSecondVisitBooster(card.serial, now);
     if (result === "sent") sent += 1;
     else skipped += 1;

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
+import { isCardOptedIn, requiresMarketingConsent } from "@/lib/marketing-consent";
 import { recordMessage } from "@/lib/messages/deliver";
 import type { CardRow } from "@/lib/pass/types";
 import { logEvent, setCardMessage } from "@/lib/repo";
@@ -60,6 +61,7 @@ export async function maybeAskForReview(
   const threshold = coupon ? 1 : shop.review_after_visits;
   if (!Number.isInteger(threshold) || threshold < (coupon ? 1 : 2)) return false;
   if (card.visits < threshold) return false;
+  if (requiresMarketingConsent("review") && !(await isCardOptedIn(card.serial))) return false;
 
   const pg = await db();
   const recent = await pg.query<{ n: number }>(

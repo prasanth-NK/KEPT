@@ -11,10 +11,11 @@ import {
 import { newCodeSecret, newCodeToken } from "./code";
 import { couponConfig } from "./coupon";
 import { db } from "./db";
+import { insertMarketingConsentEvent, isMarketingOptedIn } from "./marketing-consent";
 import type { CardRow, CardState } from "./pass/types";
 import { pointsConfig } from "./points";
 import { addPendingReferral, findReferrer } from "./referrals";
-import { logEvent, newAuthToken } from "./repo";
+import { checkCardToken, logEvent, newAuthToken } from "./repo";
 import { listLocations, locationsForPass, newMemberCode, normaliseMemberCode, type Shop } from "./shops";
 import { emitShopWebhook } from "./webhooks";
 
@@ -49,6 +50,7 @@ export async function createJoinCard(
   firstName: string,
   birthday?: { month: number; day: number },
   source: JoinSource = "direct",
+  marketingOptIn = false,
 ): Promise<CardRow> {
   const locations = await listLocations(shop.id);
   const kind = asCardKind(shop.card_type);
@@ -82,6 +84,7 @@ export async function createJoinCard(
     const serial = newSerial(shop.slug);
     const memberCode = newMemberCode();
     const now = Date.now();
+    const marketingOptInMs = marketingOptIn ? now : null;
     const content: CardState = {
       kind,
       shopName: shop.name,
@@ -151,31 +154,47 @@ export async function createJoinCard(
 
     const pg = await db();
     try {
-      const res = await pg.query<CardRow>(
-        `insert into cards
-           (serial, pass_type, version, auth_token, content, updated_ms, shop_id, member_code, code_secret, code_token, created_ms,
-            birthday_month, birthday_day, visits, join_source, card_type)
-         values ($1, 'storeCard', 1, $2, $3::jsonb, $4, $5, $6, $7, $8, $4, $9, $10, $11, $12, $13)
-         on conflict do nothing
-         returning *`,
-        [
-          serial,
-          newAuthToken(),
-          JSON.stringify(content),
-          now,
-          shop.id,
-          memberCode,
-          newCodeSecret(),
-          newCodeToken(),
-          birthday?.month ?? null,
-          birthday?.day ?? null,
-          welcome ? 1 : 0,
-          source,
-          kind,
-        ],
-      );
+      const card = await pg.transaction(async (tx) => {
+        const res = await tx.query<CardRow>(
+          `insert into cards
+             (serial, pass_type, version, auth_token, content, updated_ms, shop_id, member_code, code_secret, code_token, created_ms,
+              birthday_month, birthday_day, visits, join_source, card_type, marketing_opt_in_ms)
+           values ($1, 'storeCard', 1, $2, $3::jsonb, $4, $5, $6, $7, $8, $4, $9, $10, $11, $12, $13, $14)
+           on conflict do nothing
+           returning *`,
+          [
+            serial,
+            newAuthToken(),
+            JSON.stringify(content),
+            now,
+            shop.id,
+            memberCode,
+            newCodeSecret(),
+            newCodeToken(),
+            birthday?.month ?? null,
+            birthday?.day ?? null,
+            welcome ? 1 : 0,
+            source,
+            kind,
+            marketingOptInMs,
+          ],
+        );
 
-      const card = res.rows[0];
+        const inserted = res.rows[0];
+        if (!inserted) return null;
+
+        if (marketingOptIn) {
+          await insertMarketingConsentEvent(tx, {
+            shopId: shop.id,
+            cardSerial: inserted.serial,
+            optedIn: true,
+            changedMs: now,
+            source: "join_form",
+          });
+        }
+        return inserted;
+      });
+
       if (card) {
         await logEvent("join", `${firstName} joined with card ${memberCode}`, serial);
         return card;
@@ -189,6 +208,49 @@ export async function createJoinCard(
   throw new Error("Could not create a card with a free member code.");
 }
 
+/**
+ * When a member who already owns a card in this shop submits the join form
+ * again (proven by the card's secret token), return their existing card.
+ * Ticking the box turns marketing on; leaving it unticked leaves their
+ * earlier choice unchanged.
+ */
+async function rejoinExistingCard(
+  shop: Shop,
+  existingCard: { serial: string; token: string },
+  marketingOptIn: boolean,
+): Promise<CardRow | null> {
+  if (!existingCard.serial || !existingCard.token) return null;
+  const pg = await db();
+  const now = Date.now();
+  return pg.transaction(async (tx) => {
+    const found = await tx.query<CardRow>(
+      "select * from cards where serial = $1 for update",
+      [existingCard.serial],
+    );
+    const card = found.rows[0];
+    if (!card || card.shop_id !== shop.id || !checkCardToken(card, existingCard.token)) {
+      return null;
+    }
+
+    if (marketingOptIn && !isMarketingOptedIn(card)) {
+      const updated = await tx.query<CardRow>(
+        "update cards set marketing_opt_in_ms = $2 where serial = $1 returning *",
+        [card.serial, now],
+      );
+      await insertMarketingConsentEvent(tx, {
+        shopId: shop.id,
+        cardSerial: card.serial,
+        optedIn: true,
+        changedMs: now,
+        source: "join_form",
+      });
+      return updated.rows[0] ?? card;
+    }
+
+    return card;
+  });
+}
+
 export type JoinResult = { ok: true; card: CardRow } | { ok: false; error: string };
 
 /** Validate the join form, make the card, and record a referral if one fits. */
@@ -199,6 +261,8 @@ export async function joinShop(input: {
   birthDay?: string;
   ref?: string;
   src?: string;
+  marketingOptIn?: boolean;
+  existingCard?: { serial: string; token: string };
 }): Promise<JoinResult> {
   const allowance = await allowanceFor(input.shop.id);
   if (allowance.paused) return { ok: false, error: "This shop is not taking new cards right now." };
@@ -229,6 +293,13 @@ export async function joinShop(input: {
     birthday = { month, day };
   }
 
+  const marketingOptIn = input.marketingOptIn === true;
+
+  if (input.existingCard) {
+    const existing = await rejoinExistingCard(input.shop, input.existingCard, marketingOptIn);
+    if (existing) return { ok: true, card: existing };
+  }
+
   const ref = normaliseMemberCode(input.ref ?? "");
   const referralsOpen =
     (input.shop.card_type === "stamps" || input.shop.card_type === "spin") &&
@@ -248,6 +319,7 @@ export async function joinShop(input: {
     firstName,
     birthday,
     referrer ? "friend" : normaliseJoinSource(input.src),
+    marketingOptIn,
   );
 
   if (referralsOpen && ref && referrer && referrer.serial !== card.serial) {

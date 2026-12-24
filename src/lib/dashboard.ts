@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { recipientCount } from "./messages/audience";
 import { shopDate, zonedTimeToUtc } from "./messages/quiet";
 import type { Shop } from "./shops";
 
@@ -106,8 +107,9 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
     rewardRows,
     visitRows,
     funnelRow,
-    nearCountRow,
-    lapsedCountRow,
+    nearCount,
+    lapsedCount,
+    everyoneCount,
     branchRows,
   ] = await Promise.all([
       pg.query<{ n: number }>(
@@ -187,19 +189,9 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
           where shop_id = $1`,
         [shop.id],
       ),
-      pg.query<{ n: number }>(
-        `select count(*)::int as n from cards
-          where shop_id = $1
-            and (content->>'stamps')::int < (content->>'stampsNeeded')::int
-            and ((content->>'stampsNeeded')::int - (content->>'stamps')::int) <= 2`,
-        [shop.id],
-      ),
-      pg.query<{ n: number }>(
-        `select count(*)::int as n from cards
-          where shop_id = $1
-            and coalesce(nullif(last_stamp_ms, 0), created_ms, updated_ms) < $2`,
-        [shop.id, now - 30 * 86_400_000],
-      ),
+      recipientCount(shop.id, "near", now),
+      recipientCount(shop.id, "lapsed", now),
+      recipientCount(shop.id, "everyone", now),
       pg.query<{ id: string; name: string; visits: number }>(
         `select l.id,
                 l.name,
@@ -240,8 +232,7 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
   const avgVisitCents = Math.max(0, Number(shop.avg_visit_cents ?? 0));
   const estimatedRevenueCents = totalVisits * avgVisitCents;
   const funnelStats = funnelRow.rows[0];
-  const nearCount = n(nearCountRow.rows[0]?.n);
-  const lapsedCount = n(lapsedCountRow.rows[0]?.n);
+
 
   const smartPrompts: SmartPrompt[] = [];
   if (nearCount > 0) {
@@ -266,8 +257,8 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
       recipients: lapsedCount,
     });
   }
-  if (smartPrompts.length === 0 && n(totalCards.rows[0]?.n) > 0) {
-    const count = n(totalCards.rows[0]?.n);
+  if (smartPrompts.length === 0 && everyoneCount > 0) {
+    const count = everyoneCount;
     smartPrompts.push({
       id: "all-regulars",
       eyebrow: "Broadcast ready",

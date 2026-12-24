@@ -66,6 +66,15 @@ try {
   const cardToken = match[2];
   const memberCode = pass.storeCard.auxiliaryFields.find((field) => field.key === "code")?.value;
 
+  // Opt the demo card into marketing messages through the card-page control so
+  // the halfway gift promotional message check below tests an opted-in member.
+  const optIn = await fetch(`${base}/api/cards/${serial}/marketing`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token: cardToken, optedIn: true }),
+  });
+  check("demo card opts in through the card page control", optIn.ok, `status ${optIn.status}`);
+
   const readCode = async () => {
     const response = await fetch(`${base}/api/cards/${serial}/code?token=${cardToken}`);
     return { status: response.status, body: await readJson(response) };

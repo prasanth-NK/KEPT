@@ -71,7 +71,8 @@ export async function addStamp(serial: string): Promise<CardRow | null> {
               to_jsonb(least((content->>'stamps')::int + 1, (content->>'stampsNeeded')::int))
             ),
             version = version + 1,
-            updated_ms = $2
+            updated_ms = $2,
+            silent_update = false
       where serial = $1
       returning *`,
     [serial, now],
@@ -92,7 +93,8 @@ export async function resetDemoCard(serial: string, stamps: number, note: string
             visits = 0,
             last_step = 0,
             last_stamp_ms = 0,
-            updated_ms = $4
+            updated_ms = $4,
+            silent_update = false
       where serial = $1
       returning *`,
     [serial, stamps, note, now],
@@ -109,7 +111,8 @@ export async function setStamps(serial: string, stamps: number): Promise<CardRow
     `update cards
         set content = jsonb_set(content, '{stamps}', to_jsonb($2::int)),
             version = version + 1,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1
       returning *`,
     [serial, stamps, now],
@@ -146,7 +149,8 @@ export async function stampCard(
             visits = visits + 1,
             last_step = $2,
             last_stamp_ms = $3,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1
         and last_step < $2
         and last_stamp_ms <= ($3::double precision - $4::double precision)
@@ -188,7 +192,8 @@ export async function addPointsCard(
             visits = visits + 1,
             last_step = $2,
             last_stamp_ms = $3,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1
         and card_type = 'points'
         and last_step < $2
@@ -216,7 +221,8 @@ export async function redeemPointsCard(
               to_jsonb(greatest(0, (content->>'points')::int - (content->>'pointsNeeded')::int))
             ),
             version = version + 1,
-            updated_ms = $2
+            updated_ms = $2,
+            silent_update = false
       where serial = $1
         and card_type = 'points'
         and (content->>'points')::int >= (content->>'pointsNeeded')::int
@@ -232,12 +238,20 @@ export async function redeemPointsCard(
  * Add gift stamps. It does not count as a visit. The queryable is either the
  * pool or a transaction, so a referral payout can add two cards at once.
  */
+export type BonusStampOptions = {
+  /** Whether to write the note into content.message (default true). */
+  setMessage?: boolean;
+  /** Whether to mark the pass update silent (default false). */
+  silent?: boolean;
+};
+
 export async function addBonusStampsWith(
   q: Queryable,
   serial: string,
   count: number,
   note: string,
   now: number,
+  options: BonusStampOptions = {},
 ): Promise<CardRow | null> {
   const stamps = Math.max(0, Math.floor(count));
   if (stamps === 0) {
@@ -245,26 +259,41 @@ export async function addBonusStampsWith(
     return found.rows[0] ?? null;
   }
 
-  const res = await q.query<CardRow>(
-    `update cards
-        set content = jsonb_set(
+  const setMessage = options.setMessage !== false;
+  const silent = Boolean(options.silent);
+  const contentSql = setMessage
+    ? `jsonb_set(
               jsonb_set(
                 jsonb_set(
                   content,
                   '{stamps}',
-                  to_jsonb(least((content->>'stamps')::int + $2::int, (content->>'stampsNeeded')::int))
+                  to_jsonb(greatest((content->>'stamps')::int, least((content->>'stamps')::int + $2::int, (content->>'stampsNeeded')::int)))
                 ),
                 '{note}',
                 to_jsonb($3::text)
               ),
               '{message}',
               to_jsonb($3::text)
-            ),
+            )`
+    : `jsonb_set(
+              jsonb_set(
+                content,
+                '{stamps}',
+                to_jsonb(greatest((content->>'stamps')::int, least((content->>'stamps')::int + $2::int, (content->>'stampsNeeded')::int)))
+              ),
+              '{note}',
+              to_jsonb($3::text)
+            )`;
+
+  const res = await q.query<CardRow>(
+    `update cards
+        set content = ${contentSql},
             version = version + 1,
-            updated_ms = $4
+            updated_ms = $4,
+            silent_update = $5
       where serial = $1
       returning *`,
-    [serial, stamps, note, now],
+    [serial, stamps, note, now, silent],
   );
   if (!res.rows[0]) return null;
   await q.query("delete from rendered where serial = $1", [serial]);
@@ -276,14 +305,29 @@ export async function addBonusStamps(
   count: number,
   note: string,
   now: number,
+  options: BonusStampOptions = {},
 ): Promise<CardRow | null> {
   const pg = await db();
-  return addBonusStampsWith(pg, serial, count, note, now);
+  return addBonusStampsWith(pg, serial, count, note, now, options);
 }
 
 /** A gift stamp. It does not count as a visit. */
-export async function addBonusStamp(serial: string, note: string, now: number): Promise<CardRow | null> {
-  return addBonusStamps(serial, 1, note, now);
+export async function addBonusStamp(
+  serial: string,
+  note: string,
+  now: number,
+  options: BonusStampOptions = {},
+): Promise<CardRow | null> {
+  return addBonusStamps(serial, 1, note, now, options);
+}
+
+/** A silent gift stamp (e.g. birthday stamp for a member not opted in to marketing). */
+export async function addSilentBonusStamp(
+  serial: string,
+  note: string,
+  now: number,
+): Promise<CardRow | null> {
+  return addBonusStamps(serial, 1, note, now, { setMessage: false, silent: true });
 }
 
 /** A campaign message. It sits on the back of the card and pushes an update. */
@@ -297,7 +341,8 @@ export async function setCardMessage(serial: string, text: string, now: number):
               to_jsonb($2::text)
             ),
             version = version + 1,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1
       returning *`,
     [serial, text, now],
@@ -414,7 +459,8 @@ export async function useCouponCard(
             visits = visits + 1,
             last_step = $2,
             last_stamp_ms = $3,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1
         and card_type = 'coupon'
         and (content->>'couponUsedMs') is null
@@ -448,7 +494,8 @@ export async function addLevelVisit(
             visits = visits + 1,
             last_step = $2,
             last_stamp_ms = $3,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1
         and card_type = 'levels'
         and last_step < $2
@@ -468,7 +515,8 @@ export async function setSpinPrize(serial: string, prize: string, now: number): 
     `update cards
         set content = content || jsonb_build_object('spinPrize', $2::text, 'spinWonMs', $3::bigint),
             version = version + 1,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1
         and card_type = 'spin'
         and (content->>'spinPrize') is null
@@ -493,7 +541,8 @@ export async function redeemSpinCard(
         set content = (content || jsonb_build_object('stamps', 0, 'spinPrize', null)) - 'spinWonMs',
             version = version + 1,
             last_stamp_ms = 0,
-            updated_ms = $2
+            updated_ms = $2,
+            silent_update = false
       where serial = $1
         and card_type = 'spin'
         and (content->>'spinPrize') is not null
@@ -523,7 +572,8 @@ export async function topUpCard(
               to_jsonb(coalesce((content->>'balanceCents')::int, 0) + $2::int)
             ) || jsonb_build_object('lastTopUpMs', $3::bigint),
             version = version + 1,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1 and card_type = 'prepaid'
       returning *`,
     [serial, added, now],
@@ -551,7 +601,8 @@ export async function chargePrepaidCard(
             ) || jsonb_build_object('lastChargeMs', $3::bigint),
             version = version + 1,
             visits = visits + 1,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1
         and card_type = 'prepaid'
         and coalesce((content->>'balanceCents')::int, 0) >= $2::int
@@ -588,7 +639,8 @@ export async function activateMembership(
               'membershipPriceCents', $6::int
             ),
             version = version + 1,
-            updated_ms = $4
+            updated_ms = $4,
+            silent_update = false
       where serial = $1 and card_type = 'membership'
       returning *`,
     [serial, allowed, days, now, period, priceCents],
@@ -618,7 +670,8 @@ export async function useMembershipVisit(
             visits = visits + 1,
             last_step = $2,
             last_stamp_ms = $3,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1
         and card_type = 'membership'
         and coalesce((content->>'periodEndMs')::bigint, 0) > $3::bigint
@@ -652,7 +705,8 @@ export async function sellPack(
               'packPriceCents', $5::int
             ),
             version = version + 1,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1 and card_type = 'pack'
       returning *`,
     [serial, total, now, days, priceCents],
@@ -682,7 +736,8 @@ export async function usePackVisit(
             visits = visits + 1,
             last_step = $2,
             last_stamp_ms = $3,
-            updated_ms = $3
+            updated_ms = $3,
+            silent_update = false
       where serial = $1
         and card_type = 'pack'
         and coalesce((content->>'packEndMs')::bigint, 0) > $3::bigint
@@ -708,7 +763,8 @@ export async function redeemCard(
         set content = jsonb_set(content, '{stamps}', '0'::jsonb),
             version = version + 1,
             last_stamp_ms = 0,
-            updated_ms = $2
+            updated_ms = $2,
+            silent_update = false
       where serial = $1
         and coalesce((content->>'stamps')::int, 0) >= greatest(1, coalesce((content->>'stampsNeeded')::int, 1))
       returning *`,

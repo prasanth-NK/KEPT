@@ -449,6 +449,26 @@ create index if not exists staff_shop_idx on staff (shop_id);
 create index if not exists sessions_expiry_idx on sessions (expires_ms);
 create index if not exists stamps_shop_idx on stamps (shop_id, created_ms desc);
 create unique index if not exists cards_shop_code_idx on cards (shop_id, member_code);
+
+-- Customer marketing choice, consent history, and silent pass update flag.
+alter table cards add column if not exists marketing_opt_in_ms bigint;
+alter table cards add column if not exists silent_update boolean not null default false;
+
+create table if not exists marketing_consent_events (
+  id text primary key,
+  shop_id text not null references shops(id) on delete cascade,
+  card_serial text not null references cards(serial) on delete cascade,
+  opted_in boolean not null,
+  changed_ms bigint not null,
+  source text not null check (source in ('join_form', 'card_page')),
+  wording_version text not null
+);
+
+create index if not exists marketing_consent_events_card_idx
+  on marketing_consent_events (card_serial, changed_ms desc);
+create index if not exists marketing_consent_events_shop_idx
+  on marketing_consent_events (shop_id, changed_ms desc);
+
 `;
 
 /** The pool or a transaction. Both can run a query. */
