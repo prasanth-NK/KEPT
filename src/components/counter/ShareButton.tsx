@@ -3,8 +3,16 @@
 import { useState } from "react";
 
 /** Share the join link. If the share sheet is closed or missing, copy it instead. */
-export default function ShareButton({ url }: { url: string }) {
-  const [label, setLabel] = useState("Share it");
+export default function ShareButton({
+  url,
+  defaultLabel = "Share it",
+  className = "kept-btn kept-btn-primary kept-btn-sm",
+}: {
+  url: string;
+  defaultLabel?: string;
+  className?: string;
+}) {
+  const [label, setLabel] = useState(defaultLabel);
 
   async function share() {
     if (navigator.share) {
@@ -22,20 +30,16 @@ export default function ShareButton({ url }: { url: string }) {
     } catch {
       setLabel("Copy failed");
     }
-    setTimeout(() => setLabel("Share it"), 3000);
+    setTimeout(() => setLabel(defaultLabel), 3000);
   }
 
   return (
     <>
-      <button
-        type="button"
-        onClick={share}
-        className="press inline-flex min-h-12 items-center justify-center rounded-full bg-lime px-4 text-[12.5px] font-semibold text-shopink transition hover:bg-accent-hover"
-      >
+      <button type="button" onClick={share} className={className}>
         {label}
       </button>
       <span role="status" className="sr-only">
-        {label === "Share it" ? "" : label}
+        {label === defaultLabel ? "" : label}
       </span>
     </>
   );
