@@ -70,6 +70,8 @@ Check the engine:
 
 ```bash
 npm run check                        # typecheck + production build
+npm run check:schema                 # SCHEMA in src/lib/db.ts matches migrations/
+npm run check:all                    # everything below, as CI runs it
 npm run verify:pass                  # downloads the pass and checks hashes + signature
 npm run check:counter                # 3-hour window, undo, scanned QR
 npm run check:coupon                 # coupon joins, works once, expiry refused
