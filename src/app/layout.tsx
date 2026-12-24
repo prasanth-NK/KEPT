@@ -1,22 +1,24 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Inter } from "next/font/google";
+import { Figtree, IBM_Plex_Mono } from "next/font/google";
+import { brand } from "@/lib/brand";
 import "./globals.css";
 
-const ui = Inter({
+const ui = Figtree({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["300", "400", "500", "600", "700", "800", "900"],
+  variable: "--font-figtree",
   display: "swap",
 });
 
 const mono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
   variable: "--font-plex-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Kept. Loyalty cards for small shops",
+  title: `${brand.name} Loyalty cards for small shops`,
   description:
     "A loyalty card in Apple Wallet and Google Wallet. No app, no paper card, no account. The first 100 visits are free.",
 };

@@ -132,7 +132,7 @@ export default async function JoinedPage({
           </a>
         </div>
 
-        <p className="mt-5 text-[12px] leading-relaxed text-quiet">
+        <p className="mt-5 text-[13px] leading-[19px] text-[var(--kept-ink-muted)]">
           {face.coupon
             ? "Show the code at the counter. The coupon works once. You can also open it from the back of the card in Wallet."
             : face.kind === "points"
@@ -140,10 +140,10 @@ export default async function JoinedPage({
               : "The code changes every 20 seconds. Show it at the counter. You can also open it from the back of the card in Wallet."}
         </p>
 
-        {mode === "dev" ? (
-          <p className="mt-6 border-t border-shopink/15 pt-3 text-[11px] leading-relaxed text-muted">
-            Demo note: this pass uses a test certificate. An iPhone installs it after the shop adds its Apple Pass Type ID
-            certificate.
+        {loadSigner().mode === "dev" ? (
+          <p className="mt-6 border-t border-[var(--kept-border)] pt-3 text-[12px] leading-relaxed text-[var(--kept-ink-muted)]">
+            Demo note: this pass uses a test certificate. An iPhone installs it after the shop
+            adds its Apple Pass Type ID certificate.
           </p>
         ) : null}
       </main>
