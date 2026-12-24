@@ -8,6 +8,10 @@
  *   5. a new code inside the three-hour window is refused and adds no stamp
  *   6. the visit can be undone once, and only once
  *   7. the scanned card QR adds a visit without typing a code
+ *   8. a wallet QR, which holds only the card serial, adds a visit for staff
+ *      of the same shop, and is refused for another shop, when signed out,
+ *      when malformed, when repeated inside 3 hours, and after too many
+ *      failed tries
  *
  * It uses the demo shop and the demo card. Run it only against a dev server.
  *
@@ -202,6 +206,209 @@ try {
       `stamps ${scanUndo.body.member?.stamps ?? "?"}`,
     );
   }
+
+  // ---------------------------------------------------------------------
+  // Wallet QR codes. Apple and Google Wallet passes carry only the card
+  // serial, so the counter accepts a bare serial from signed-in staff, for a
+  // card in their own shop.
+  // ---------------------------------------------------------------------
+  const scanAs = async (value, cookieHeader) => {
+    const response = await fetch(base + "/api/counter/scan", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(cookieHeader ? { cookie: cookieHeader } : {}) },
+      body: JSON.stringify({ scan: value }),
+    });
+    return { status: response.status, body: await readJson(response) };
+  };
+  const post = async (path, body) => {
+    const response = await fetch(base + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return { status: response.status, body: await readJson(response) };
+  };
+  const clearWindow = (cardSerial) => post("/api/demo/cooldown", { serial: cardSerial });
+  const stampsOf = async (card) => {
+    const response = await fetch(base + "/api/cards/" + card.serial + "/code?token=" + card.token);
+    const body = await readJson(response);
+    return body.stamps;
+  };
+
+  const run = Date.now().toString(36);
+  const makeShop = async (label) => {
+    const shopEmail = "scan+" + label + "+" + run + "@check.test";
+    const signup = await post("/api/demo/signup", {
+      shopName: "Scan " + label + " " + run,
+      ownerName: "Owner " + label,
+      email: shopEmail,
+      password: "stamps1234",
+      kind: "stamps",
+      reward: "Scan reward",
+    });
+    const shop = signup.body;
+    const login = await fetch(base + "/api/staff/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: shopEmail, password: "stamps1234" }),
+    });
+    const setCookie = login.headers.getSetCookie?.()[0] ?? login.headers.get("set-cookie") ?? "";
+    const join = await post("/api/demo/join", { shop: shop.slug, name: "Wallet Guest " + label });
+    return { slug: shop.slug, cookie: setCookie.split(";")[0], card: join.body };
+  };
+
+  const shopA = await makeShop("a");
+  const shopB = await makeShop("b");
+  check(
+    "two shops with wallet cards are ready",
+    Boolean(shopA.card.serial && shopB.card.serial && shopA.cookie.startsWith("kept_session=")),
+    shopA.card.serial + " / " + shopB.card.serial,
+  );
+  check(
+    "a joined card serial has the wallet serial format",
+    /^[a-z0-9][a-z0-9-]*-[0-9a-f]{12}$/.test(shopA.card.serial),
+    shopA.card.serial,
+  );
+
+  const walletPass = JSON.parse(
+    await (
+      await JSZip.loadAsync(
+        await (await fetch(base + "/api/passes/" + shopA.card.serial + "?token=" + shopA.card.token)).arrayBuffer(),
+      )
+    )
+      .file("pass.json")
+      .async("string"),
+  );
+  check(
+    "the Apple Wallet QR holds only the card serial",
+    walletPass.barcodes?.[0]?.message === shopA.card.serial,
+    walletPass.barcodes?.[0]?.message ?? "missing",
+  );
+
+  const startStamps = await stampsOf(shopA.card);
+  const startStampsB = await stampsOf(shopB.card);
+  const own = await scanAs(shopA.card.serial, shopA.cookie);
+  check(
+    "staff can scan a wallet serial from their own shop",
+    own.status === 200 && !own.body.error && own.body.member?.serial === shopA.card.serial,
+    own.body.error || "stamps " + own.body.member?.stamps,
+  );
+  check(
+    "the wallet serial scan adds a stamp",
+    (own.body.member?.stamps ?? -1) > (startStamps ?? 0),
+    "before " + startStamps + ", after " + own.body.member?.stamps,
+  );
+  const upper = await (async () => {
+    await clearWindow(shopA.card.serial);
+    return scanAs(shopA.card.serial.toUpperCase(), shopA.cookie);
+  })();
+  check(
+    "a wallet serial in capitals is read the same way",
+    upper.status === 200 && !upper.body.error,
+    upper.body.error || "stamps " + upper.body.member?.stamps,
+  );
+
+  const repeat = await scanAs(shopA.card.serial, shopA.cookie);
+  const afterRepeat = await stampsOf(shopA.card);
+  // The dev cooldown helper also frees the last code, so the refusal can name
+  // the used code instead of the 3-hour window. Either way it is refused.
+  check(
+    "the same wallet serial again inside 3 hours is refused",
+    repeat.status === 422 && /(3 hours|already used)/i.test(repeat.body.error ?? ""),
+    repeat.body.error || "no error",
+  );
+  check(
+    "the refused repeat adds no stamp",
+    afterRepeat === upper.body.member?.stamps,
+    "stamps " + afterRepeat,
+  );
+
+  const other = await scanAs(shopB.card.serial, shopA.cookie);
+  const unknown = await scanAs(shopA.slug + "-ffffffffffff", shopA.cookie);
+  check(
+    "another shop's wallet serial is refused",
+    other.status === 422 && other.body.error === "We can't find that card at this shop. Check it's the right card.",
+    other.body.error || "status " + other.status,
+  );
+  check(
+    "an unknown wallet serial gets the same message as another shop's",
+    unknown.status === 422 && unknown.body.error === other.body.error,
+    unknown.body.error || "status " + unknown.status,
+  );
+  check(
+    "the refused serial does not stamp the other shop's card",
+    (await stampsOf(shopB.card)) === startStampsB,
+    "stamps " + (await stampsOf(shopB.card)),
+  );
+
+  for (const bad of [shopA.card.serial.slice(0, -1), shopA.card.serial + "0", "marlow-demo", "hello world"]) {
+    const malformed = await scanAs(bad, shopA.cookie);
+    check(
+      "a malformed scan is refused: " + bad,
+      malformed.status === 422 && malformed.body.error === "That QR code isn't a loyalty card. Ask the customer to open their card.",
+      malformed.body.error || "status " + malformed.status,
+    );
+  }
+
+  await clearWindow(shopA.card.serial);
+  const signedOut = await scanAs(shopA.card.serial, "");
+  check("a wallet serial is refused when signed out", signedOut.status === 401, "status " + signedOut.status);
+  const stillZero = await stampsOf(shopA.card);
+
+  // Public and customer routes must not treat a bare serial as a card.
+  const codeNoToken = await fetch(base + "/api/cards/" + shopA.card.serial + "/code");
+  check("the customer code route refuses a serial without its token", codeNoToken.status === 404, "status " + codeNoToken.status);
+  const cardPage = await fetch(base + "/card/" + shopA.card.serial + "/" + shopA.card.serial);
+  check("the card page refuses a serial used as its token", cardPage.status === 404, "status " + cardPage.status);
+  const passNoToken = await fetch(base + "/api/passes/" + shopA.card.serial);
+  check("the pass download refuses a serial without its token", passNoToken.status === 404, "status " + passNoToken.status);
+  const typed = await post("/api/counter/stamp", { memberCode: shopA.card.serial, code: "" });
+  check("the typed-code route refuses a serial when signed out", typed.status === 401, "status " + typed.status);
+  check(
+    "none of the signed-out or public tries added a stamp",
+    (await stampsOf(shopA.card)) === stillZero,
+    "stamps " + (await stampsOf(shopA.card)),
+  );
+
+  // Existing card page QR links keep working, by full URL and by path.
+  const link = await scanAs(base + "/card/" + shopA.card.serial + "/" + shopA.card.token, shopA.cookie);
+  check(
+    "the card page QR link still adds a visit",
+    link.status === 200 && !link.body.error,
+    link.body.error || "stamps " + link.body.member?.stamps,
+  );
+  await clearWindow(shopA.card.serial);
+  const wrongToken = await scanAs("/card/" + shopA.card.serial + "/0000000000000000", shopA.cookie);
+  check(
+    "a card link with the wrong token is still refused",
+    wrongToken.status === 422 && wrongToken.body.error === "We can't find that card at this shop. Check it's the right card.",
+    wrongToken.body.error || "status " + wrongToken.status,
+  );
+
+  // Failed wallet-serial scans are limited per staff member.
+  const shopC = await makeShop("c");
+  let limited = null;
+  for (let i = 0; i < 12 && !limited; i++) {
+    const attempt = await scanAs(shopC.slug + "-" + String(i).padStart(12, "0").replace(/[^0-9a-f]/g, "a"), shopC.cookie);
+    if (/Too many scans didn't match a card/i.test(attempt.body.error ?? "")) limited = attempt;
+  }
+  check(
+    "too many failed wallet serial scans are limited",
+    Boolean(limited) && limited.status === 422,
+    limited?.body.error ?? "no limit after 12 failures",
+  );
+  const blockedOwn = await scanAs(shopC.card.serial, shopC.cookie);
+  check(
+    "while limited, even the shop's own wallet serial waits",
+    blockedOwn.status === 422 && /Too many scans didn't match a card/i.test(blockedOwn.body.error ?? ""),
+    blockedOwn.body.error || "status " + blockedOwn.status,
+  );
+  const linkWhileLimited = await scanAs("/card/" + shopC.card.serial + "/" + shopC.card.token, shopC.cookie);
+  check(
+    "while limited, the card page QR link still works",
+    linkWhileLimited.status === 200 && !linkWhileLimited.body.error,
+    linkWhileLimited.body.error || "stamps " + linkWhileLimited.body.member?.stamps,
+  );
 
   console.log(failures === 0 ? "RESULT: all checks passed" : `RESULT: ${failures} check(s) failed`);
   process.exit(failures === 0 ? 0 : 1);

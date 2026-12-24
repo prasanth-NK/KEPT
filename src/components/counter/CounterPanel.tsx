@@ -29,6 +29,43 @@ type ShopColors = {
 };
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+type QrReaderModule = typeof import("@zxing/browser");
+let qrReaderLoads = 0;
+let qrReaderFailed = false;
+
+/**
+ * Load the fallback QR reader. A failed dynamic import can stay cached under
+ * its own URL, so after a failure the next try loads the same chunk again
+ * with a new query, which the browser treats as a new download.
+ */
+async function loadQrReader(): Promise<QrReaderModule> {
+  if (!qrReaderFailed) {
+    try {
+      return await import("@zxing/browser");
+    } catch (error) {
+      qrReaderFailed = true;
+      throw error;
+    }
+  }
+  qrReaderLoads += 1;
+  const chunks = performance
+    .getEntriesByType("resource")
+    .map((entry) => entry.name)
+    .filter((name) => /\/_next\/static\/chunks\/.*zxing.*\.js(\?.*)?$/.test(name));
+  const chunk = chunks[chunks.length - 1];
+  if (!chunk) {
+    // Nothing to reload by URL. Try the normal import again.
+    return import("@zxing/browser");
+  }
+  const url = new URL(chunk);
+  url.searchParams.set("retry", String(qrReaderLoads));
+  const loaded = (await import(/* webpackIgnore: true */ url.href)) as QrReaderModule;
+  qrReaderFailed = false;
+  return loaded;
+}
+/** A wallet QR holds only the card serial: the shop slug, a dash, 12 hex characters. */
+const WALLET_SERIAL = /^[a-z0-9][a-z0-9-]{0,60}-[0-9a-f]{12}$/i;
 const CODE_SLOTS = [0, 1, 2, 3, 4, 5];
 const PREPAID_AMOUNTS = ["5.00", "10.00", "25.00", "50.00"];
 
@@ -195,8 +232,14 @@ export default function CounterPanel({
   const scanVideoRef = useRef<HTMLVideoElement>(null);
   const scanStreamRef = useRef<MediaStream | null>(null);
   const scanTimerRef = useRef<number | null>(null);
+  const scanSentRef = useRef(false);
+  const scanRunRef = useRef(0);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState("");
+  const [scanPreparing, setScanPreparing] = useState(false);
+  const [scanFailure, setScanFailure] = useState<{ at: number; message: string } | null>(null);
+  const scanSubmitRef = useRef(false);
+  const lastResultWasScanRef = useRef(false);
   const [canScan, setCanScan] = useState(false);
   const [doubleStamps, setDoubleStamps] = useState(initialDoubleStamps);
   const [doubleBusy, setDoubleBusy] = useState(false);
@@ -220,8 +263,9 @@ export default function CounterPanel({
   }
 
   useEffect(() => {
-    const Ctor = (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
-    setCanScan(Boolean(Ctor && navigator.mediaDevices?.getUserMedia));
+    // Browsers without BarcodeDetector, such as Safari on iPhone and iPad,
+    // still get the button. They load a QR reader only when the camera opens.
+    setCanScan(Boolean(navigator.mediaDevices?.getUserMedia));
     try {
       const saved = window.localStorage.getItem("kept_counter_sound");
       if (saved === "off") {
@@ -265,6 +309,12 @@ export default function CounterPanel({
   // keypad and focuses the field most likely to need a fix.
   useEffect(() => {
     if (state.at === 0) return;
+    const fromScan = scanSubmitRef.current;
+    scanSubmitRef.current = false;
+    lastResultWasScanRef.current = fromScan;
+    if (fromScan && state.error) setScanFailure({ at: state.at, message: state.error });
+    else setScanFailure(null);
+
     if (soundOnRef.current) playCounterChime(Boolean(!state.error && state.member));
     setCode("");
     if (!state.error) setMemberCode("");
@@ -272,7 +322,7 @@ export default function CounterPanel({
       setView("card");
     } else {
       setView("entry");
-      if (state.error) codeRef.current?.focus();
+      if (state.error && !fromScan) codeRef.current?.focus();
       else memberRef.current?.focus();
     }
   }, [state.at, state.error, state.member]);
@@ -283,7 +333,7 @@ export default function CounterPanel({
   useEffect(() => {
     if (state.at === 0 || view !== "card" || typeof window === "undefined") return;
     if (window.matchMedia("(min-width: 1024px)").matches) {
-      if (state.error) codeRef.current?.focus({ preventScroll: true });
+      if (state.error && !lastResultWasScanRef.current) codeRef.current?.focus({ preventScroll: true });
       else memberRef.current?.focus({ preventScroll: true });
     } else {
       cardRef.current?.focus({ preventScroll: true });
@@ -316,6 +366,8 @@ export default function CounterPanel({
 
   function startNextCard() {
     stopScan();
+    setScanError("");
+    setScanFailure(null);
     setDismissedAt(state.at);
     setView("entry");
     window.requestAnimationFrame(() => {
@@ -326,6 +378,8 @@ export default function CounterPanel({
   }
 
   function pickMemberCode(nextMemberCode: string) {
+    setScanError("");
+    setScanFailure(null);
     setMemberCode(nextMemberCode);
     setCode("");
     window.requestAnimationFrame(() => {
@@ -335,10 +389,13 @@ export default function CounterPanel({
 
   function addDigit(digit: string) {
     if (code.length >= 6) return;
+    setScanFailure(null);
     setCode(code + digit);
   }
 
   function stopScan() {
+    scanRunRef.current += 1;
+    setScanPreparing(false);
     if (scanTimerRef.current !== null) {
       window.clearTimeout(scanTimerRef.current);
       scanTimerRef.current = null;
@@ -349,6 +406,9 @@ export default function CounterPanel({
   }
 
   function sendScan(raw: string) {
+    setScanError("");
+    setScanFailure(null);
+    scanSubmitRef.current = true;
     const data = new FormData();
     data.set("intent", "scan");
     data.set("scan", raw);
@@ -359,30 +419,65 @@ export default function CounterPanel({
 
   async function startScan() {
     setScanError("");
-    const Ctor = (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
-    if (!Ctor || !navigator.mediaDevices?.getUserMedia) {
-      setScanError("This browser cannot scan cards. Type the member code below.");
+    setScanFailure(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setScanError("This browser can't use the camera. Type both codes instead.");
       return;
     }
 
+    // Ask for the camera straight from the tap. iPhone and iPad only allow it
+    // inside a user gesture, so nothing is awaited before this call.
+    const run = ++scanRunRef.current;
+    scanSentRef.current = false;
     try {
-      scanStreamRef.current = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" } },
         audio: false,
       });
+      if (run !== scanRunRef.current) {
+        // The counter left the page, or the camera was closed, while it opened.
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      scanStreamRef.current = stream;
       setScanning(true);
-    } catch {
-      setScanError("The camera was blocked. Allow camera access, or type the member code.");
+    } catch (error) {
+      if (run !== scanRunRef.current) return;
+      const name = error instanceof DOMException ? error.name : "";
+      if (name === "NotFoundError" || name === "OverconstrainedError") {
+        setScanError("No camera found. Type both codes instead.");
+      } else if (name === "NotReadableError") {
+        setScanError("Another app is using the camera. Close it, or type both codes.");
+      } else {
+        setScanError("The camera is blocked. Allow camera access in your browser settings, or type both codes.");
+      }
     }
   }
 
   useEffect(() => {
-    return () => {
+    const stopTracks = () => {
+      scanRunRef.current += 1;
       scanStreamRef.current?.getTracks().forEach((track) => track.stop());
+      scanStreamRef.current = null;
       if (scanTimerRef.current !== null) {
         window.clearTimeout(scanTimerRef.current);
         scanTimerRef.current = null;
       }
+    };
+    // Leaving the page, or putting the browser in the background, turns the
+    // camera light off.
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") {
+        stopTracks();
+        setScanning(false);
+      }
+    };
+    window.addEventListener("pagehide", stopTracks);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("pagehide", stopTracks);
+      document.removeEventListener("visibilitychange", onHidden);
+      stopTracks();
     };
   }, []);
 
@@ -390,38 +485,98 @@ export default function CounterPanel({
     if (!scanning) return;
     const video = scanVideoRef.current;
     const stream = scanStreamRef.current;
-    const Ctor = (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
-    if (!video || !stream || !Ctor) return;
+    if (!video || !stream) return;
 
+    // iPhone and iPad play the preview inline only with these attributes.
+    video.setAttribute("playsinline", "true");
+    video.setAttribute("webkit-playsinline", "true");
+    video.muted = true;
     video.srcObject = stream;
-    void video.play();
-    let detector: BarcodeDetectorLike;
-    try {
-      detector = new Ctor({ formats: ["qr_code"] });
-    } catch {
-      stopScan();
-      setScanError("This browser cannot read QR codes. Type the member code below.");
-      return;
-    }
+    void video.play().catch(() => {});
     let stopped = false;
 
-    const tick = async () => {
-      if (stopped) return;
-      try {
-        const found = await detector.detect(video);
-        const value = found[0]?.rawValue;
-        if (value) {
-          stopped = true;
-          stopScan();
-          sendScan(value);
-          return;
-        }
-      } catch {
-        // A frame that cannot be read is normal. Try the next one.
-      }
-      scanTimerRef.current = window.setTimeout(() => void tick(), 350);
+    // One QR read sends one scan, even if later frames read it again.
+    const finish = (value: string) => {
+      if (stopped || scanSentRef.current) return;
+      scanSentRef.current = true;
+      stopped = true;
+      stopScan();
+      sendScan(value);
     };
-    void tick();
+
+    const later = (tick: () => void) => {
+      scanTimerRef.current = window.setTimeout(tick, 350);
+    };
+
+    const startNative = (Ctor: BarcodeDetectorCtor): boolean => {
+      let detector: BarcodeDetectorLike;
+      try {
+        detector = new Ctor({ formats: ["qr_code"] });
+      } catch {
+        return false;
+      }
+      setScanPreparing(false);
+      const tick = async () => {
+        if (stopped) return;
+        try {
+          const found = await detector.detect(video);
+          const value = found[0]?.rawValue;
+          if (value) {
+            finish(value);
+            return;
+          }
+        } catch {
+          // A frame that cannot be read is normal. Try the next one.
+        }
+        if (!stopped) later(() => void tick());
+      };
+      void tick();
+      return true;
+    };
+
+    const startFallback = async () => {
+      let reader: { decodeFromCanvas(canvas: HTMLCanvasElement): { getText(): string } };
+      try {
+        const { BrowserQRCodeReader } = await loadQrReader();
+        reader = new BrowserQRCodeReader();
+      } catch {
+        if (stopped) return;
+        stopScan();
+        setScanError("The scanner didn't load. Try again, or type both codes.");
+        return;
+      }
+      if (stopped) return;
+      setScanPreparing(false);
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      const tick = () => {
+        if (stopped) return;
+        if (context && video.readyState >= 2 && video.videoWidth > 0) {
+          // Large frames are scaled down so each read stays quick on a phone.
+          const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+          canvas.width = Math.round(video.videoWidth * scale);
+          canvas.height = Math.round(video.videoHeight * scale);
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+          try {
+            const value = reader.decodeFromCanvas(canvas).getText();
+            if (value) {
+              finish(value);
+              return;
+            }
+          } catch {
+            // No QR in this frame. Try the next one.
+          }
+        }
+        later(tick);
+      };
+      tick();
+    };
+
+    const Ctor = (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
+    if (!Ctor || !startNative(Ctor)) {
+      setScanPreparing(true);
+      void startFallback();
+    }
 
     return () => {
       stopped = true;
@@ -431,6 +586,11 @@ export default function CounterPanel({
       }
     };
   }, [scanning]);
+
+  const scanFailureIsCurrent = Boolean(
+    scanFailure && scanFailure.at === state.at && state.error && !(state.at !== dismissedAt && state.member),
+  );
+  const topMessage = scanError || (scanFailureIsCurrent && scanFailure ? scanFailure.message : "");
 
   const coupon = kind === "coupon";
   const points = kind === "points";
@@ -588,12 +748,12 @@ export default function CounterPanel({
               </div>
             </div>
 
-            {scanError ? (
+            {topMessage ? (
               <p
                 role="alert"
                 className="mt-4 rounded-xl border border-coral/40 bg-coral/10 px-3.5 py-2.5 text-[12px] leading-relaxed text-[#ffd1c9]"
               >
-                {scanError}
+                {topMessage}
               </p>
             ) : null}
 
@@ -616,18 +776,23 @@ export default function CounterPanel({
                     <span className="counter-scan-line absolute left-4 right-4 top-1/2 h-[2px] rounded-full bg-lime shadow-[0_0_18px_4px_rgba(142,212,98,0.5)]" />
                   </div>
                 </div>
-                <div className="relative flex items-center justify-between gap-3 border-t border-white/10 bg-black/70 px-4 py-3 text-[11.5px] text-white/70">
-                  <span>Hold the QR inside the frame.</span>
-                  <button
-                    type="button"
-                    onClick={stopScan}
-                    className="press shrink-0 rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-medium text-white transition hover:border-white/35"
+                {scanPreparing ? (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center px-4"
                   >
-                    Cancel
-                  </button>
+                    <span className="rounded-full bg-white px-5 py-3 text-[13px] font-semibold text-shopink shadow-lg">
+                      Getting the scanner ready…
+                    </span>
+                  </div>
+                ) : null}
+                <div className="relative border-t border-white/10 bg-black/70 px-4 py-3 text-[11.5px] text-white/70">
+                  <span>Hold the QR inside the frame.</span>
                 </div>
               </div>
-            ) : (
+            ) : null}
+            <div className={scanning ? "lg:hidden" : "contents"}>
               <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_200px] md:gap-x-5 md:gap-y-4">
                 <div className="min-w-0 md:col-start-1 md:row-start-1">
                   <label className="block">
@@ -651,15 +816,20 @@ export default function CounterPanel({
                         value={memberCode}
                         onPaste={(event) => {
                           const pasted = event.clipboardData?.getData("text") ?? "";
-                          if (/\/card\/[^/\s]+\/[^/\s]+/i.test(pasted) || /^https?:\/\//i.test(pasted.trim())) {
+                          if (
+                            /\/card\/[^/\s]+\/[^/\s]+/i.test(pasted) ||
+                            /^https?:\/\//i.test(pasted.trim()) ||
+                            WALLET_SERIAL.test(pasted.trim())
+                          ) {
                             event.preventDefault();
                             stopScan();
                             sendScan(pasted.trim());
                           }
                         }}
                         onChange={(event) => {
+                          setScanFailure(null);
                           const raw = event.target.value;
-                          if (/\/card\/[^/\s]+\/[^/\s]+/i.test(raw)) {
+                          if (/\/card\/[^/\s]+\/[^/\s]+/i.test(raw) || WALLET_SERIAL.test(raw.trim())) {
                             stopScan();
                             sendScan(raw.trim());
                             return;
@@ -763,9 +933,10 @@ export default function CounterPanel({
                         ref={codeRef}
                         name="code"
                         value={code}
-                        onChange={(event) =>
-                          setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                        }
+                        onChange={(event) => {
+                          setScanFailure(null);
+                          setCode(event.target.value.replace(/\D/g, "").slice(0, 6));
+                        }}
                         inputMode="none"
                         autoComplete="one-time-code"
                         maxLength={6}
@@ -782,7 +953,7 @@ export default function CounterPanel({
                     </p>
                   ) : null}
 
-                  {state.error && !member ? (
+                  {state.error && !member && !scanFailureIsCurrent ? (
                     <p
                       role="alert"
                       className="mt-4 rounded-xl border border-coral/40 bg-coral/10 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#ffd1c9]"
@@ -858,7 +1029,7 @@ export default function CounterPanel({
                   </button>
                 </div>
               </div>
-            )}
+            </div>
 
             {!scanning ? (
               <div className="mt-auto pt-7">

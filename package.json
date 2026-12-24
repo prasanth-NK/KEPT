@@ -40,6 +40,8 @@
     "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-amplifygen3/postgrest-js": "^1.0.0",
     "@electric-sql/pglite": "^0.2.0",
+    "@zxing/browser": "0.2.1",
+    "@zxing/library": "0.23.0",
     "jose": "^5.9.6",
     "jszip": "^3.10.1",
     "next": "^15.1.0",
