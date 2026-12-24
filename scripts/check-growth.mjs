@@ -4,7 +4,7 @@
  *   1. a friend joins from a share link, and the first staff stamp pays both
  *   2. a card asks for a private rating after enough visits
  *   3. a 5-star review can open Google, and a link works once
- *   4. a low rating stays private and shows no Google button
+ *   4. ratings 1, 3 and 5 all see the same Google review link, and the click is recorded for each
  *   5. one offer is live at a time, it shows on the member page, and staff mark it used
  *
  * It uses the demo shop and makes throwaway cards. Run it only against a dev server.
@@ -173,26 +173,75 @@ try {
   const bad = await rate({ id: invite?.id, token: invite?.token, rating: 0 });
   check("a rating outside 1 to 5 is refused", bad.status === 422, `status ${bad.status}`);
 
-  const ratedPage = await (await fetch(`${base}/rate/${invite?.id}/${invite?.token}`)).text();
+  // The Google button is a form that posts to a server action. Submitting it
+  // the way a browser without JavaScript does records the click.
+  const googleBlock = (html) => {
+    const form = html.match(/<form[^>]*>(?:(?!<\/form>)[\s\S])*?Open Google review[\s\S]*?<\/form>/);
+    if (!form) return null;
+    return form[0]
+      .replace(/value="[^"]*"/g, 'value=""')
+      .replace(/<!--.*?-->/g, "");
+  };
+
+  const clickGoogle = async (pageUrl, html) => {
+    const form = html.match(/<form[^>]*>(?:(?!<\/form>)[\s\S])*?Open Google review[\s\S]*?<\/form>/)?.[0] ?? "";
+    const actionId = form.match(/name="\$ACTION_ID_([a-f0-9]+)"/)?.[1];
+    const id = form.match(/name="id" value="([^"]*)"/)?.[1];
+    const token = form.match(/name="token" value="([^"]*)"/)?.[1];
+    if (!actionId || !id || !token) return { status: 0, location: "" };
+    const body = new FormData();
+    body.set(`$ACTION_ID_${actionId}`, "");
+    body.set("id", id);
+    body.set("token", token);
+    const response = await fetch(pageUrl, { method: "POST", body, redirect: "manual" });
+    return { status: response.status, location: response.headers.get("location") ?? "" };
+  };
+
+  const rated = [];
+  const ratedUrl = `${base}/rate/${invite?.id}/${invite?.token}`;
+  const ratedPage = await (await fetch(ratedUrl)).text();
   check(
     "the rated page offers the Google button for 5 stars",
     /already rated this visit/i.test(ratedPage) && /Open Google review/.test(ratedPage),
   );
+  rated.push({ rating: 5, name: "Check Review Friend", url: ratedUrl, html: ratedPage });
 
-  const low = await makeVisitedCard("Check Low Friend");
-  const secondSnapshot = await growth();
-  const lowInvite = secondSnapshot.invites.find((row) => row.card_serial === low.joined.body.serial);
-  const two = await rate({ id: lowInvite?.id, token: lowInvite?.token, rating: 2, comment: "The milk was cold." });
-  check("a low rating saves", two.status === 200 && two.body.ok === true, `status ${two.status}`);
+  for (const rating of [1, 3]) {
+    const card = await makeVisitedCard(`Check Rating ${rating === 1 ? "One" : "Three"} Friend`);
+    const snapshot = await growth();
+    const row = snapshot.invites.find((item) => item.card_serial === card.joined.body.serial);
+    const saved = await rate({ id: row?.id, token: row?.token, rating, comment: `Rated ${rating}.` });
+    check(`a ${rating}-star rating saves`, saved.status === 200 && saved.body.ok === true, `status ${saved.status}`);
+    const url = `${base}/rate/${row?.id}/${row?.token}`;
+    rated.push({ rating, name: `Check Rating ${rating === 1 ? "One" : "Three"} Friend`, url, html: await (await fetch(url)).text() });
+  }
 
-  const lowPage = await (await fetch(`${base}/rate/${lowInvite?.id}/${lowInvite?.token}`)).text();
-  check(
-    "a low rating shows no Google button",
-    /already rated this visit/i.test(lowPage) && !/Open Google review/.test(lowPage),
-  );
+  const fiveBlock = googleBlock(rated[0].html);
+  for (const item of rated) {
+    const block = googleBlock(item.html);
+    check(
+      `a ${item.rating}-star rating sees the Google review link`,
+      /already rated this visit/i.test(item.html) && Boolean(block),
+    );
+    check(
+      `the ${item.rating}-star Google button has the same wording and style as the 5-star one`,
+      Boolean(block) && block === fiveBlock,
+    );
+  }
+
+  for (const item of rated) {
+    const clicked = await clickGoogle(item.url, item.html);
+    check(
+      `the ${item.rating}-star Google button opens the shop's Google review page`,
+      clicked.status === 303 && /^https:\/\//.test(clicked.location),
+      `${clicked.status} ${clicked.location}`,
+    );
+    const after = (await growth()).invites.find((row) => item.url.includes(`/rate/${row.id}/`));
+    check(`the ${item.rating}-star Google click is recorded`, Boolean(after?.google_clicked_ms), String(after?.google_clicked_ms ?? "missing"));
+  }
 
   const reviewsPage = await (await fetch(`${base}/counter/reviews`, { headers: { cookie } })).text();
-  check("the staff page shows the reviews", /Check Review Friend/.test(reviewsPage) && /Check Low Friend/.test(reviewsPage));
+  check("the staff page shows the reviews", /Check Review Friend/.test(reviewsPage) && /Check Rating One Friend/.test(reviewsPage) && /Check Rating Three Friend/.test(reviewsPage));
 
   // 5. Offers: one live at a time, visible to members, marked used once.
   // Clear an offer left by an earlier run, so this check starts from zero.

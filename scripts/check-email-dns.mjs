@@ -9,7 +9,7 @@
  * DNS changes can take up to 72 hours. A failure here is not an app failure.
  *
  * Usage: node scripts/check-email-dns.mjs <domain>
- *        EMAIL_DOMAIN=keptcards.com npm run check:email-dns
+ *        EMAIL_DOMAIN=example.com npm run check:email-dns
  */
 const domain = (process.argv[2] || process.env.EMAIL_DOMAIN || "")
   .trim()
@@ -18,7 +18,7 @@ const domain = (process.argv[2] || process.env.EMAIL_DOMAIN || "")
   .replace(/\/.*$/, "");
 
 if (!domain || !domain.includes(".")) {
-  console.error("Give the sending domain: node scripts/check-email-dns.mjs keptcards.com");
+  console.error("Give the sending domain: node scripts/check-email-dns.mjs example.com");
   process.exit(2);
 }
 

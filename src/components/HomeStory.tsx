@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { brand } from "@/lib/brand";
+import { money, moneyWhole } from "@/lib/money";
 import WhyItPaysMotion from "./WhyItPaysMotion";
 
 type IconName = "bolt" | "spark" | "smile" | "heart" | "cat" | "ghost" | "arrow";
@@ -372,16 +373,16 @@ function KindArt({ id }: { id: CardKindId }) {
     return (
       <div>
         <div className="font-display text-[28px] font-medium leading-none tracking-[-0.05em] tabular-nums">
-          $24.00
+          {money(2400)}
         </div>
         <div className="mt-1 font-mono text-[7.5px] uppercase tracking-[0.16em] text-muted">Balance</div>
         <div className="mt-3 flex gap-1.5">
-          {["+ $5", "+ $10"].map((amount) => (
+          {[5, 10].map((amount) => (
             <span
               key={amount}
               className="rounded-full border border-shopink/30 px-2 py-0.5 text-[8px]"
             >
-              {amount}
+              + {moneyWhole(amount * 100)}
             </span>
           ))}
         </div>
@@ -574,7 +575,7 @@ function StepArt({ index }: { index: number }) {
   );
 }
 
-export default function HomeStory() {
+export default function HomeStory({ prepaidEnabled = false }: { prepaidEnabled?: boolean }) {
   return (
     <>
       <section className="pt-16 sm:pt-20">
@@ -720,10 +721,10 @@ export default function HomeStory() {
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
           <div className="story-in flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <Eyebrow index="04">Eight card formats</Eyebrow>
+              <Eyebrow index="04">{prepaidEnabled ? "Eight" : "Seven"} card formats</Eyebrow>
               <SectionTitle className="mt-4">Pick the card your shop runs on.</SectionTitle>
               <p className="mt-3 max-w-[56ch] text-[16.5px] leading-[1.58] text-quiet">
-                Not every shop works by stamps. Pick points, levels, prepaid balance, memberships,
+                Not every shop works by stamps. Pick points, levels,{prepaidEnabled ? " prepaid balance," : ""} memberships,
                 or packs — every one ships in Apple Wallet and Google Wallet.
               </p>
             </div>
@@ -736,7 +737,7 @@ export default function HomeStory() {
           </div>
 
           <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {cardKinds.map((kind, idx) => (
+            {cardKinds.filter((kind) => prepaidEnabled || kind.id !== "prepaid").map((kind, idx) => (
               <Link
                 key={kind.id}
                 href="/cards"

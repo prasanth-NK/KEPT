@@ -6,6 +6,7 @@ import { signupAction } from "@/app/signup/actions";
 import WalletPassFrame from "@/components/WalletPassFrame";
 import { CARD_MATERIALS } from "@/lib/cards/materials";
 import type { SignupState } from "@/lib/forms";
+import { money } from "@/lib/money";
 import {
   SIGNUP_KINDS,
   SIGNUP_KIND_UI,
@@ -67,7 +68,7 @@ function previewProps(kind: SignupKind, shopName: string, reward: string) {
     case "prepaid":
       return {
         label: "PREPAID",
-        value: "$25.00",
+        value: money(2500),
         toGo: "Ready to spend at the till",
         rewardLabel: "Top-up bonus",
         reward: displayReward,
@@ -127,9 +128,11 @@ function previewProps(kind: SignupKind, shopName: string, reward: string) {
 
 export default function SignupForm({
   initialKind = "stamps",
+  prepaidEnabled = false,
   slow = false,
 }: {
   initialKind?: SignupKind;
+  prepaidEnabled?: boolean;
   slow?: boolean;
 }) {
   const [kind, setKind] = useState<SignupKind>(initialKind);
@@ -228,7 +231,7 @@ export default function SignupForm({
               Card kind
             </legend>
             <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {SIGNUP_KINDS.map((id) => {
+              {SIGNUP_KINDS.filter((id) => prepaidEnabled || id !== "prepaid").map((id) => {
                 const option = SIGNUP_KIND_UI[id];
                 const mat = CARD_MATERIALS[id];
                 const selected = kind === id;

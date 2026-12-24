@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { brand } from "@/lib/brand";
+import { supportEmail } from "@/lib/brand";
 import { getShopAssets, type ShopAsset } from "@/lib/design";
 import { decodePng, type Canvas } from "@/lib/png";
 import { getCard, getCachedPass, logEvent, putCachedPass } from "@/lib/repo";
@@ -82,7 +82,7 @@ export async function renderPass(serial: string, baseUrl: string): Promise<Rende
     teamId: signer.teamId,
     webServiceUrl: `${baseUrl}/api`,
     authenticationToken: card.auth_token,
-    supportEmail: brand.supportEmail,
+    supportEmail: supportEmail(),
     codeUrl: card.code_token ? `${baseUrl}/card/${card.serial}/${card.code_token}` : undefined,
     silent: Boolean(card.silent_update),
   });

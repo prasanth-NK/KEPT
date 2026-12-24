@@ -27,7 +27,7 @@ export default function ReviewForm({ id, token, shopName, memberName, googleUrl 
           You rated this visit {state.rating} of 5. The owner can read it. It is not public.
         </p>
 
-        {state.rating >= 4 && googleUrl ? (
+        {googleUrl ? (
           <form action={googleAction} className="mt-5">
             <input type="hidden" name="id" value={id} />
             <input type="hidden" name="token" value={token} />
@@ -43,7 +43,7 @@ export default function ReviewForm({ id, token, shopName, memberName, googleUrl 
           </form>
         ) : (
           <p className="mt-4 rounded-xl border border-shopink/10 bg-wall/70 px-3.5 py-3 text-[12.5px] leading-relaxed text-muted">
-            A low rating stays private. The shop sees it and can make it right.
+            Your rating stays private. The shop sees it and can make it right.
           </p>
         )}
       </div>
@@ -121,7 +121,7 @@ export default function ReviewForm({ id, token, shopName, memberName, googleUrl 
       </button>
 
       <p className="mt-3 text-center text-[11.5px] leading-relaxed text-muted">
-        Your rating is private. A 4 or 5 can go to Google.
+        Your rating is private.{googleUrl ? " You can also review the shop on Google." : ""}
       </p>
     </form>
   );

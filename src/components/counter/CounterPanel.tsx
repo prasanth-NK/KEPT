@@ -158,6 +158,7 @@ export default function CounterPanel({
   colors,
   kind = "stamps",
   paused = false,
+  prepaidEnabled = false,
   initialDoubleStamps = false,
   scheduledHappyHour = false,
   locations = [],
@@ -170,6 +171,8 @@ export default function CounterPanel({
   colors: ShopColors;
   kind?: CardKind;
   paused?: boolean;
+  /** False hides the top-up button while prepaid is off for the trial. */
+  prepaidEnabled?: boolean;
   initialDoubleStamps?: boolean;
   scheduledHappyHour?: boolean;
   locations?: Array<{ id: string; name: string }>;
@@ -1130,7 +1133,7 @@ export default function CounterPanel({
                     <input type="hidden" name="serial" value={member.serial} />
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[9.5px] font-medium uppercase tracking-[0.18em] text-muted">
-                        Amount in dollars
+                        Amount in pounds (£)
                       </span>
                       <div className="flex flex-wrap gap-1">
                         {PREPAID_AMOUNTS.map((preset) => (
@@ -1144,7 +1147,7 @@ export default function CounterPanel({
                                 : "border border-shopink/12 bg-surface text-shopink hover:bg-sandstone"
                             }`}
                           >
-                            ${preset.replace(".00", "")}
+                            £{preset.replace(".00", "")}
                           </button>
                         ))}
                       </div>
@@ -1152,12 +1155,13 @@ export default function CounterPanel({
                     <input
                       name="amount"
                       inputMode="decimal"
-                      aria-label="Amount in dollars"
+                      aria-label="Amount in pounds"
                       value={prepaidAmount}
                       onChange={(event) => setPrepaidAmount(event.target.value)}
                       className="mt-2 w-full px-3 py-2 font-mono text-[15px]"
                     />
                     <div className="mt-2.5 grid grid-cols-2 gap-2">
+                      {prepaidEnabled ? (
                       <button
                         type="submit"
                         name="intent"
@@ -1167,6 +1171,9 @@ export default function CounterPanel({
                       >
                         Top up
                       </button>
+                      ) : (
+                        <p className="flex items-center text-[11.5px] text-muted">Prepaid cards aren't available yet.</p>
+                      )}
                       <button
                         type="submit"
                         name="intent"

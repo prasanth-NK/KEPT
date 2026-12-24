@@ -2,11 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { prepaidEnabled } from "@/lib/cards/prepaid-switch";
+
+// Render on each request, so the support address and company details come
+// from the running environment, not from the values at build time.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Features · Kept",
   description:
-    "Apple and Google Wallet, eight card kinds, lock screen notes, nearby reminders, reviews, referrals, messages and a counter that runs on any tablet.",
+    `Apple and Google Wallet, ${prepaidEnabled() ? "eight" : "seven"} card kinds, lock screen notes, nearby reminders, reviews, referrals, messages and a counter that runs on any tablet.`,
 };
 
 const groups = [
@@ -22,8 +27,10 @@ const groups = [
         body: "Set the colours, add a logo and a photo of the shop. The card looks like your shop, not ours.",
       },
       {
-        title: "Eight kinds of card",
-        body: "Stamps, spin to win, points, levels, prepaid, membership, visit packs and coupons.",
+        title: prepaidEnabled() ? "Eight kinds of card" : "Seven kinds of card",
+        body: prepaidEnabled()
+          ? "Stamps, spin to win, points, levels, prepaid, membership, visit packs and coupons."
+          : "Stamps, spin to win, points, levels, membership, visit packs and coupons.",
       },
       {
         title: "A note on every stamp",
@@ -73,7 +80,7 @@ const groups = [
       },
       {
         title: "More Google reviews",
-        body: "After the visits you choose, the card asks for a review. A low private rating comes to you first.",
+        body: "After the visits you choose, the card asks for a private rating. Every customer then sees your Google review link.",
       },
       {
         title: "Messages to the right group",
@@ -168,7 +175,7 @@ export default function FeaturesPage() {
                 Pick a card and see it on a phone
               </h2>
               <p className="mt-4 max-w-[48ch] text-[16.5px] leading-[1.55] text-wall/75">
-                All eight card kinds are free to try. Make one in minutes, or send your logo and we
+                {prepaidEnabled() ? "All eight" : "All seven"} card kinds are free to try. Make one in minutes, or send your logo and we
                 design the card for you.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">

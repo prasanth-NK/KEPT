@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { brand } from "@/lib/brand";
+import { brand, companyLines, supportEmail } from "@/lib/brand";
+import { prepaidEnabled } from "@/lib/cards/prepaid-switch";
 
 const columns = [
   {
@@ -35,6 +36,8 @@ const columns = [
 ] as const;
 
 export default function SiteFooter() {
+  const email = supportEmail();
+  const company = companyLines();
   return (
     <footer className="no-print mt-12 rounded-t-[40px] bg-sunshine text-shopink sm:rounded-t-[56px]">
       <div className="mx-auto max-w-[1160px] px-5 pt-14 pb-10 sm:px-8 sm:pt-16">
@@ -57,12 +60,14 @@ export default function SiteFooter() {
                 <span>Start free</span>
                 <span aria-hidden="true">→</span>
               </Link>
-              <a
-                href={`mailto:${brand.supportEmail}`}
-                className="press inline-flex items-center rounded-full border border-shopink/25 px-4 py-3 text-[14px] font-medium text-shopink transition hover:border-shopink/60"
-              >
-                {brand.supportEmail}
-              </a>
+              {email ? (
+                <a
+                  href={`mailto:${email}`}
+                  className="press inline-flex items-center rounded-full border border-shopink/25 px-4 py-3 text-[14px] font-medium text-shopink transition hover:border-shopink/60"
+                >
+                  {email}
+                </a>
+              ) : null}
             </div>
           </div>
 
@@ -101,11 +106,15 @@ export default function SiteFooter() {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.14em] text-shopink/75">
             <span>Zero app downloads</span>
             <span>·</span>
-            <span>8 card formats</span>
+            <span>{prepaidEnabled() ? 8 : 7} card formats</span>
             <span>·</span>
             <span>100 visits free</span>
           </div>
         </div>
+
+        {company.length > 0 ? (
+          <p className="mt-6 text-[12.5px] leading-relaxed text-shopink/75">{company.join(" · ")}</p>
+        ) : null}
       </div>
     </footer>
   );

@@ -447,16 +447,17 @@ export async function runDueCampaigns(now = Date.now()): Promise<number> {
   return due.length;
 }
 
-export async function dueCampaignIds(now: number): Promise<string[]> {
+export async function dueCampaignIds(now: number, shopId?: string): Promise<string[]> {
   const pg = await db();
   const res = await pg.query<{ id: string }>(
     `select id from campaigns
       where status = 'scheduled'
         and send_at_ms <= $1
         and coalesce(next_try_ms, 0) <= $1
+        and ($2::text is null or shop_id = $2)
       order by coalesce(next_try_ms, send_at_ms) asc
       limit 10`,
-    [now],
+    [now, shopId ?? null],
   );
   return res.rows.map((row) => row.id);
 }

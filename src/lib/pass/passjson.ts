@@ -39,7 +39,12 @@ function alertPlanFor(card: CardState, silent: boolean): AlertPlan {
   };
 }
 
-function walletStoreCard(card: CardState, face: CardFace, supportEmail: string, alerts: AlertPlan) {
+/** The end of the help line on the back of a pass. */
+function helpTarget(supportEmail: string | null) {
+  return supportEmail ? `Write to ${supportEmail}.` : "Ask the shop for help.";
+}
+
+function walletStoreCard(card: CardState, face: CardFace, supportEmail: string | null, alerts: AlertPlan) {
   const prepaid = face.kind === "prepaid";
   const levels = face.kind === "levels";
   const membership = face.kind === "membership";
@@ -87,13 +92,13 @@ function walletStoreCard(card: CardState, face: CardFace, supportEmail: string, 
       { key: "back-state", label: "This card", value: prepaid ? face.toGo : `${face.value} of ${face.total}. ${face.toGo}.` },
       alerts.backMessageField,
       { key: "back-shop", label: "Shop", value: card.shopName },
-      { key: "back-help", label: "Help", value: `Something wrong with this card? Write to ${supportEmail}.` },
+      { key: "back-help", label: "Help", value: `Something wrong with this card? ${helpTarget(supportEmail)}` },
       { key: "back-delete", label: "Leave this card", value: "You can delete this card at any time. Tap the card menu in Wallet, then Delete." },
     ],
   };
 }
 
-function spinStoreCard(card: CardState, face: CardFace, supportEmail: string, alerts: AlertPlan) {
+function spinStoreCard(card: CardState, face: CardFace, supportEmail: string | null, alerts: AlertPlan) {
   const prizes = (card.spinPrizes ?? []).map((prize) => prize.label).join(", ");
   return {
     headerFields: [{ key: "toGo", label: "TO GO", value: face.prize ? "Prize won" : face.ready ? "Spin ready" : `${face.total - face.earned} to go` }],
@@ -119,7 +124,7 @@ function spinStoreCard(card: CardState, face: CardFace, supportEmail: string, al
       ...(face.prize ? [{ key: "back-prize", label: "Your prize", value: face.prize }] : []),
       alerts.backMessageField,
       { key: "back-shop", label: "Shop", value: card.shopName },
-      { key: "back-help", label: "Help", value: `Something wrong with this card? Write to ${supportEmail}.` },
+      { key: "back-help", label: "Help", value: `Something wrong with this card? ${helpTarget(supportEmail)}` },
       { key: "back-delete", label: "Leave this card", value: "You can delete this card at any time. Tap the card menu in Wallet, then Delete." },
     ],
   };
@@ -132,7 +137,8 @@ export type PassJsonInput = {
   teamId: string;
   webServiceUrl: string;
   authenticationToken: string;
-  supportEmail: string;
+  /** The support address, or null when none is set. */
+  supportEmail: string | null;
   /** Public page with the 20-second counter code. */
   codeUrl?: string;
   /** When true, omit changeMessage from every field so the phone updates silently. */
@@ -273,7 +279,7 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
             {
               key: "back-help",
               label: "Help",
-              value: `Something wrong with this coupon? Write to ${input.supportEmail}.`,
+              value: `Something wrong with this coupon? ${helpTarget(input.supportEmail)}`,
             },
             ...(input.codeUrl
               ? [
@@ -311,7 +317,7 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
               {
                 key: "back-help",
                 label: "Help",
-                value: `Something wrong with this card? Write to ${input.supportEmail}.`,
+                value: `Something wrong with this card? ${helpTarget(input.supportEmail)}`,
               },
               ...(input.codeUrl
                 ? [
@@ -348,7 +354,7 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
               {
                 key: "back-help",
                 label: "Help",
-                value: `Something wrong with this card? Write to ${input.supportEmail}.`,
+                value: `Something wrong with this card? ${helpTarget(input.supportEmail)}`,
               },
               ...(input.codeUrl
                 ? [

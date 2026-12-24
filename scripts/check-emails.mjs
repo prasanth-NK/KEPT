@@ -244,7 +244,7 @@ try {
     RESEND_API_KEY: "fake_resend_key",
     EMAIL_FROM: "Kept <hello@kept.test>",
     RESEND_API_URL: `http://127.0.0.1:${providerPort}/emails`,
-    SUPPORT_EMAIL: "help@kept.test",
+    SUPPORT_EMAIL: "help@example.com",
     NEXT_TELEMETRY_DISABLED: "1",
   });
 

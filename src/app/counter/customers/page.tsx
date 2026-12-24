@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/auth";
 import { ensureSeed } from "@/lib/seed";
 import { listCustomers } from "@/lib/shops";
 import { optedInCustomerCount } from "@/lib/marketing-consent";
+import { money } from "@/lib/money";
 import CounterPageHeader from "@/components/counter/CounterPageHeader";
 
 export const dynamic = "force-dynamic";
@@ -116,7 +117,7 @@ export default async function CustomersPage({
                     <span>
                       Balance{" "}
                       <span className="text-paper/80">
-                        ${(((customer.balanceCents ?? 0) / 100)).toFixed(2)}
+                        {money(customer.balanceCents ?? 0)}
                       </span>
                     </span>
                   ) : customer.kind === "membership" ? (

@@ -31,7 +31,9 @@
     "check:email-dns": "node scripts/check-email-dns.mjs",
     "check:timezone": "node scripts/check-timezone.mjs",
     "check:marketing-choice": "node scripts/check-marketing-choice.mjs",
-    "check": "npm run typecheck && npm run build"
+    "check": "npm run typecheck && npm run build",
+    "check:schema": "node scripts/check-schema.mjs",
+    "check:all": "node scripts/ci.mjs"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",

@@ -384,26 +384,32 @@ try {
     check("the settings still reach every card after the wait", recoloured === raceCards.length, recoloured + " of " + raceCards.length);
     check("every card version moves on for the stamp and the save", bumped === raceCards.length, bumped + " of " + raceCards.length);
 
-    // Prepaid card: a top-up lands while settings are saved.
-    const prepaidShop = await signup("prepaid", "prepaid");
-    const prepaidCard = await join(prepaidShop.slug, "Prepaid Guest");
-    await wallet(prepaidShop.cookie, prepaidCard.serial, "topup", "10.00");
-    const prepaidBefore = (await cardContent(prepaidCard.serial)).content.balanceCents;
-    const topup = await duringSave(
-      prepaidCard.serial,
-      "update cards set content = jsonb_set(content, '{balanceCents}', to_jsonb(coalesce((content->>'balanceCents')::int, 0) + 2500)), version = version + 1 where serial = $1",
-      [prepaidCard.serial],
-      () => saveShop(prepaidShop.cookie, { reward: "Prepaid club", bonusPercent: 20 }),
-    );
-    const prepaidAfter = (await cardContent(prepaidCard.serial)).content;
-    check("the settings save waited for the held prepaid card", topup.blocked);
-    check(
-      "a top-up made during a settings save is kept",
-      prepaidAfter.balanceCents === prepaidBefore + 2500,
-      "before " + prepaidBefore + ", after " + prepaidAfter.balanceCents,
-    );
-    check("the new top-up bonus reaches the prepaid card", prepaidAfter.bonusPercent === 20, "bonus " + prepaidAfter.bonusPercent);
+    // held: skipped while prepaid is off for the UK trial.
+    const heldProbe = await signup("prepaid", "heldprobe");
+    if (!heldProbe.slug) {
+      skip("held prepaid race", "prepaid is off, so no new prepaid shop can be made");
+    } else {
+      // Prepaid card: a top-up lands while settings are saved.
+      const prepaidShop = await signup("prepaid", "prepaid");
+      const prepaidCard = await join(prepaidShop.slug, "Prepaid Guest");
+      await wallet(prepaidShop.cookie, prepaidCard.serial, "topup", "10.00");
+      const prepaidBefore = (await cardContent(prepaidCard.serial)).content.balanceCents;
+      const topup = await duringSave(
+        prepaidCard.serial,
+        "update cards set content = jsonb_set(content, '{balanceCents}', to_jsonb(coalesce((content->>'balanceCents')::int, 0) + 2500)), version = version + 1 where serial = $1",
+        [prepaidCard.serial],
+        () => saveShop(prepaidShop.cookie, { reward: "Prepaid club", bonusPercent: 20 }),
+      );
+      const prepaidAfter = (await cardContent(prepaidCard.serial)).content;
+      check("the settings save waited for the held prepaid card", topup.blocked);
+      check(
+        "a top-up made during a settings save is kept",
+        prepaidAfter.balanceCents === prepaidBefore + 2500,
+        "before " + prepaidBefore + ", after " + prepaidAfter.balanceCents,
+      );
+      check("the new top-up bonus reaches the prepaid card", prepaidAfter.bonusPercent === 20, "bonus " + prepaidAfter.bonusPercent);
 
+    }
     // Pack card: a used visit lands while the pack size is made smaller.
     const racePack = await signup("pack", "racepack");
     const racePackCard = await join(racePack.slug, "Race Pack Guest");
@@ -486,21 +492,27 @@ try {
       (content) => content.stamps,
     );
 
-    // Prepaid top-ups through the counter.
-    const livePrepaid = await signup("prepaid", "liveprepaid");
-    const noBonus = await saveShop(livePrepaid.cookie, { bonusPercent: 0 });
-    check("the top-up bonus is turned off for the counter race", noBonus.saved, "status " + noBonus.status);
-    const livePrepaidCards = [];
-    for (let i = 0; i < 6; i++) livePrepaidCards.push(await join(livePrepaid.slug, "Live Prepaid Guest"));
-    await liveRace(
-      "counter top-ups sent together with settings saves are all kept",
-      livePrepaid,
-      livePrepaidCards,
-      // The shop has no top-up bonus, so each accepted top-up adds exactly 5.00.
-      async (card) => ({ ...(await wallet(livePrepaid.cookie, card.serial, "topup", "5.00")), delta: 500 }),
-      (content) => content.balanceCents ?? 0,
-    );
+    // live: skipped while prepaid is off for the UK trial.
+    const liveProbe = await signup("prepaid", "liveprobe");
+    if (!liveProbe.slug) {
+      skip("live prepaid race", "prepaid is off, so no new prepaid shop can be made");
+    } else {
+      // Prepaid top-ups through the counter.
+      const livePrepaid = await signup("prepaid", "liveprepaid");
+      const noBonus = await saveShop(livePrepaid.cookie, { bonusPercent: 0 });
+      check("the top-up bonus is turned off for the counter race", noBonus.saved, "status " + noBonus.status);
+      const livePrepaidCards = [];
+      for (let i = 0; i < 6; i++) livePrepaidCards.push(await join(livePrepaid.slug, "Live Prepaid Guest"));
+      await liveRace(
+        "counter top-ups sent together with settings saves are all kept",
+        livePrepaid,
+        livePrepaidCards,
+        // The shop has no top-up bonus, so each accepted top-up adds exactly 5.00.
+        async (card) => ({ ...(await wallet(livePrepaid.cookie, card.serial, "topup", "5.00")), delta: 500 }),
+        (content) => content.balanceCents ?? 0,
+      );
 
+    }
     // Pack visits used through the counter.
     const livePack = await signup("pack", "livepack");
     const livePackCards = [];

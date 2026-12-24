@@ -10,6 +10,10 @@ const DAY_MS = 86_400_000;
  *
  * The numbers are the app's own: a month is 30 days, a year is 365. A real
  * provider sends its own period end, and that value wins.
+ *
+ * It stores no amount or currency. The prices shown come from plans.ts:
+ * GBP 19.00 a month or GBP 190.00 a year, plus VAT. With Dodo, the two
+ * products in env must be set to those amounts in GBP, tax-exclusive.
  */
 export function devPeriodEnd(period: PlanPeriod, now = Date.now()): number {
   return now + (period === "year" ? 365 * DAY_MS : 30 * DAY_MS);
