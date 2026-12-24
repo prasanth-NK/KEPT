@@ -44,6 +44,11 @@ no address and point to the support page instead, and `/api/health` lists
 `SUPPORT_EMAIL is not set` under `warnings`. The warning does not change the
 health result.
 
+Test sites on Amplify (any environment not named `production`) show the demo
+address `support@example.com` while `SUPPORT_EMAIL` is empty. Nobody receives
+mail sent to it. Production never shows it, so set a real address before
+launch.
+
 ## 2. Add the domain in Resend
 
 1. Make a Resend account and open **Domains → Add domain**.
