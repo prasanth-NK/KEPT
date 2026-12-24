@@ -571,8 +571,9 @@ export async function activateMembership(
   priceCents: number,
   period: "month" | "week",
   now: number,
+  exec?: Queryable,
 ): Promise<CardRow | null> {
-  const pg = await db();
+  const pg = exec ?? (await db());
   const allowed = Math.max(1, Math.round(visits));
   const res = await pg.query<CardRow>(
     `update cards
@@ -640,8 +641,9 @@ export async function sellPack(
   days: number,
   priceCents: number,
   now: number,
+  exec?: Queryable,
 ): Promise<CardRow | null> {
-  const pg = await db();
+  const pg = exec ?? (await db());
   const total = Math.max(1, Math.round(visits));
   const res = await pg.query<CardRow>(
     `update cards
