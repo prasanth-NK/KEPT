@@ -359,18 +359,70 @@ export function locationsForPass(locations: ShopLocation[], shopName: string): C
 }
 
 /**
- * Copy the shop settings into every card of the shop. One update, then the
- * cached pass rows go away, so the next download signs a fresh pass.
- * Returns the serials that changed.
+ * Copy the shop settings into every card of the shop.
+ *
+ * Each card is locked, read again and changed in its own short transaction,
+ * and only the fields that come from the shop settings are replaced. Stamps,
+ * points, balance, visits left, coupon use and bought expiry dates stay as
+ * they are when the card is locked, so a visit, top-up or redemption made
+ * while the settings are saved is never overwritten by an older copy.
+ *
+ * Cards are done one at a time in serial order, so two saves of the same shop
+ * lock cards in the same order. If a save stops part way, the cards already
+ * done keep the new settings and the rest keep the old ones. Saving again is
+ * safe: it copies the same settings once more.
+ *
+ * The cached pass rows go away in the same transaction as the card change, so
+ * the next download signs a fresh pass. Returns the serials that changed.
  */
 export async function syncShopToCards(shop: Shop, locations: ShopLocation[]): Promise<string[]> {
   const pg = await db();
-  const now = Date.now();
-  const rows = await pg.query<{ serial: string; card_type: CardKind; content: CardState }>(
-    "select serial, card_type, content from cards where shop_id = $1",
+  const rows = await pg.query<{ serial: string }>(
+    "select serial from cards where shop_id = $1 order by serial asc",
     [shop.id],
   );
 
+  const serials: string[] = [];
+  for (const { serial } of rows.rows) {
+    const changed = await pg.transaction(async (tx) => {
+      const locked = await tx.query<{ serial: string; card_type: CardKind; content: CardState }>(
+        "select serial, card_type, content from cards where serial = $1 and shop_id = $2 for update",
+        [serial, shop.id],
+      );
+      const row = locked.rows[0];
+      if (!row) return false;
+
+      const content = settingsOnCard(row.card_type, row.content, shop, locations);
+      await tx.query(
+        "update cards set content = $2::jsonb, version = version + 1, updated_ms = $3 where serial = $1 and shop_id = $4",
+        [serial, JSON.stringify(content), Date.now(), shop.id],
+      );
+      await tx.query("delete from rendered where serial = $1", [serial]);
+      return true;
+    });
+    if (changed) serials.push(serial);
+  }
+  return serials;
+}
+
+/**
+ * A pack or membership size on a card that was sold stays as it was sold when
+ * the shop makes the size smaller. The new, smaller size is used at the next
+ * sale or renewal, which writes the shop size onto the card. A larger size
+ * still shows on every card at once, as before.
+ */
+function keptSize(onCard: unknown, fromShop: number): number {
+  const sold = Number(onCard);
+  return Number.isFinite(sold) && sold > fromShop ? sold : fromShop;
+}
+
+/** The card content with the shop settings copied in. Progress and value are kept. */
+function settingsOnCard(
+  kind: CardKind,
+  current: CardState,
+  shop: Shop,
+  locations: ShopLocation[],
+): CardState {
   const details = typeof shop.card_config.details === "string" ? shop.card_config.details : "";
   const rewardPoints =
     Number.isInteger(shop.card_config.rewardPoints) && Number(shop.card_config.rewardPoints) >= 2
@@ -380,73 +432,52 @@ export async function syncShopToCards(shop: Shop, locations: ShopLocation[]): Pr
     Number.isInteger(shop.card_config.pointsPerVisit) && Number(shop.card_config.pointsPerVisit) > 0
       ? Number(shop.card_config.pointsPerVisit)
       : 10;
-  const prizes = spinPrizes(shop);
-  const levels = levelsFor(shop);
-  const bonus = prepaidBonus(shop);
-  const membership = membershipPlan(shop);
-  const pack = packPlan(shop);
 
-  const serials: string[] = [];
-  for (const row of rows.rows) {
-    const content: CardState = {
-      ...row.content,
-      shopName: shop.name,
-      shopSlug: shop.slug,
-      reward: shop.reward,
-      colors: shop.colors,
-      locations: locationsForPass(locations, shop.name),
-    };
-    delete content.location;
+  const content: CardState = {
+    ...current,
+    shopName: shop.name,
+    shopSlug: shop.slug,
+    reward: shop.reward,
+    colors: shop.colors,
+    locations: locationsForPass(locations, shop.name),
+  };
+  delete content.location;
 
-    if (row.card_type === "coupon") {
-      content.stampsNeeded = 1;
-      content.stamps = Math.min(content.stamps, 1);
-      content.couponTitle = shop.reward;
-      content.couponDetails = details;
-    } else if (row.card_type === "points") {
-      content.stampsNeeded = rewardPoints;
-      content.pointsNeeded = rewardPoints;
-      content.pointsPerVisit = pointsPerVisit;
-    } else if (row.card_type === "spin") {
-      content.stampsNeeded = shop.stamps_needed;
-      content.stamps = Math.min(content.stamps, shop.stamps_needed);
-      content.spinPrizes = prizes;
-    } else if (row.card_type === "levels") {
-      content.stampsNeeded = 1_000_000;
-      content.levels = levels;
-    } else if (row.card_type === "prepaid") {
-      content.stampsNeeded = 1;
-      content.bonusPercent = bonus;
-    } else if (row.card_type === "membership") {
-      content.stampsNeeded = 1;
-      content.membershipName = shop.reward;
-      content.visitsPerPeriod = membership.visitsPerPeriod;
-      content.period = membership.period;
-      content.membershipPriceCents = membership.priceCents;
-      content.visitsLeft = Math.min(content.visitsLeft ?? 0, membership.visitsPerPeriod * 2);
-    } else if (row.card_type === "pack") {
-      content.stampsNeeded = 1;
-      content.packName = shop.reward;
-      content.packVisits = pack.visits;
-      content.packValidDays = pack.validDays;
-      content.packPriceCents = pack.priceCents;
-      content.visitsLeft = Math.min(content.visitsLeft ?? 0, pack.visits);
-    } else {
-      content.stampsNeeded = shop.stamps_needed;
-      content.stamps = Math.min(content.stamps, shop.stamps_needed);
-    }
-
-    await pg.query(
-      "update cards set content = $2::jsonb, version = version + 1, updated_ms = $3 where serial = $1",
-      [row.serial, JSON.stringify(content), now],
-    );
-    serials.push(row.serial);
+  if (kind === "coupon") {
+    content.stampsNeeded = 1;
+    content.couponTitle = shop.reward;
+    content.couponDetails = details;
+  } else if (kind === "points") {
+    content.stampsNeeded = rewardPoints;
+    content.pointsNeeded = rewardPoints;
+    content.pointsPerVisit = pointsPerVisit;
+  } else if (kind === "spin") {
+    content.stampsNeeded = shop.stamps_needed;
+    content.spinPrizes = spinPrizes(shop);
+  } else if (kind === "levels") {
+    content.stampsNeeded = 1_000_000;
+    content.levels = levelsFor(shop);
+  } else if (kind === "prepaid") {
+    content.stampsNeeded = 1;
+    content.bonusPercent = prepaidBonus(shop);
+  } else if (kind === "membership") {
+    const membership = membershipPlan(shop);
+    content.stampsNeeded = 1;
+    content.membershipName = shop.reward;
+    content.visitsPerPeriod = keptSize(current.visitsPerPeriod, membership.visitsPerPeriod);
+    content.period = membership.period;
+    content.membershipPriceCents = membership.priceCents;
+  } else if (kind === "pack") {
+    const pack = packPlan(shop);
+    content.stampsNeeded = 1;
+    content.packName = shop.reward;
+    content.packVisits = keptSize(current.packVisits, pack.visits);
+    content.packValidDays = pack.validDays;
+    content.packPriceCents = pack.priceCents;
+  } else {
+    content.stampsNeeded = shop.stamps_needed;
   }
-
-  if (serials.length > 0) {
-    await pg.query("delete from rendered where serial = any($1::text[])", [serials]);
-  }
-  return serials;
+  return content;
 }
 
 export async function findCardByMemberCode(shopId: string, memberCode: string): Promise<CardRow | null> {
