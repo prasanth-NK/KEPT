@@ -10,7 +10,7 @@ import type { CardState } from "@/lib/pass/types";
 import { getCard, setCardMessage } from "@/lib/repo";
 import { baseUrlFrom } from "@/lib/request";
 import { DEMO_SHOP_SLUG, ensureSeed } from "@/lib/seed";
-import { getShop, getShopBySlug, syncShopCards } from "@/lib/shops";
+import { getShop, getShopBySlug, listLocations, syncShopToCards } from "@/lib/shops";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -225,7 +225,7 @@ export async function POST(request: Request) {
     const shopSlug = String(body.shop ?? DEMO_SHOP_SLUG);
     const shop = await getShopBySlug(shopSlug);
     if (!shop) return Response.json({ error: "no_shop" }, { status: 404 });
-    const serials = await syncShopCards(shop);
+    const serials = await syncShopToCards(shop, await listLocations(shop.id));
     return Response.json({ ok: true, count: serials.length });
   }
 
