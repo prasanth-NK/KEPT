@@ -1,87 +1,161 @@
 @import "tailwindcss";
+@source not "../../design";
 
 /* ---------------------------------------------------------------------------
-   Design tokens, from the supplied tokens.css.
-
-   The colour roles, type scale, spacing, radii, shadows and motion are the
-   design system. The app's older names (ink, panel, paper, lime, bottle and
-   so on) stay as aliases below. Every page picks up the new palette from this
-   one file, so no screen keeps a raw colour of its own.
+   KEPT Design System Tokens & Shared Base Styles (from approved design system).
+   Single source of truth: --kept-* tokens plus --ds-* aliases so every screen
+   in the app inherits the updated palette, typography and focus styles.
 --------------------------------------------------------------------------- */
 :root {
-  /* Colour roles: warm cream paper, soft ink, fresh grass and pop accents. */
-  --ds-bg: #f5f1e4;
-  --ds-surface: #ffffff;
-  --ds-surface-sunken: #e0dbce;
-  --ds-border: #d5d5d4;
-  --ds-border-input: #80827f;
-  --ds-text: #2c2e2a;
-  --ds-text-muted: #66685f;
-  --ds-accent: #8ed462;
-  --ds-accent-hover: #7ac74e;
-  --ds-on-accent: #2c2e2a;
-  --ds-focus-ring: #2c2e2a;
+  /* Colour palette — white base, soft neutral sections, near-black ink, strong green */
+  --kept-bg: #ffffff;
+  --kept-surface: #f4f5f1;
+  --kept-surface-raised: #ffffff;
+  --kept-surface-sunken: #eaebe5;
+
+  --kept-ink: #111612;
+  --kept-ink-muted: #525853;
+  --kept-ink-on-dark: #ffffff;
+  --kept-muted-on-dark: #b2b8b3;
+
+  --kept-green: #78d64b;
+  --kept-green-hover: #65c438;
+  --kept-green-soft: #eaf8e2;
+  --kept-on-green: #111612;
+
+  --kept-border: #e2e4de;
+  --kept-border-strong: #c8ccc3;
+  --kept-border-input: #8b908a;
+  --kept-focus-ring: #111612;
+
+  --kept-success: #165e30;
+  --kept-success-bg: #e6f5ea;
+  --kept-danger: #b42318;
+  --kept-danger-bg: #fef0ee;
+  --kept-warning: #7a4600;
+  --kept-warning-bg: #fff3d6;
+
+  /* Typography — Figtree (300–900) + IBM Plex Mono */
+  --kept-font-sans: var(--font-figtree), "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --kept-font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale */
+  --kept-text-xs: 13px;
+  --kept-leading-xs: 18px;
+  --kept-text-sm: 14px;
+  --kept-leading-sm: 20px;
+  --kept-text-base: 16px;
+  --kept-leading-base: 24px;
+  --kept-text-lg: 19px;
+  --kept-leading-lg: 26px;
+  --kept-text-xl: 26px;
+  --kept-leading-xl: 32px;
+  --kept-text-2xl: 38px;
+  --kept-leading-2xl: 42px;
+  --kept-text-display: 64px;
+  --kept-leading-display: 66px;
+
+  /* Spacing scale (4px base) */
+  --kept-space-1: 4px;
+  --kept-space-2: 8px;
+  --kept-space-3: 12px;
+  --kept-space-4: 16px;
+  --kept-space-5: 20px;
+  --kept-space-6: 24px;
+  --kept-space-8: 32px;
+  --kept-space-10: 40px;
+  --kept-space-12: 48px;
+  --kept-space-16: 64px;
+  --kept-space-20: 80px;
+
+  /* Radii & shadows */
+  --kept-radius-sm: 10px;
+  --kept-radius-md: 16px;
+  --kept-radius-lg: 24px;
+  --kept-radius-xl: 32px;
+  --kept-radius-full: 999px;
+
+  --kept-shadow-sm: 0 1px 2px rgba(17, 22, 18, 0.05);
+  --kept-shadow-md: 0 6px 20px rgba(17, 22, 18, 0.07), 0 1px 3px rgba(17, 22, 18, 0.04);
+  --kept-shadow-card: 0 18px 42px rgba(17, 22, 18, 0.12), 0 2px 6px rgba(17, 22, 18, 0.05);
+
+  --kept-touch: 44px;
+  --kept-touch-counter: 56px;
+  --kept-max-width: 1200px;
+
+  /* Motion easing curves from motion spec */
+  --kept-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --kept-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --kept-ease-wheel: cubic-bezier(0.16, 0.72, 0.12, 1);
+
+  /* Compatibility mappings for existing screens using --ds-* */
+  --ds-bg: var(--kept-bg);
+  --ds-surface: var(--kept-surface-raised);
+  --ds-surface-sunken: var(--kept-surface-sunken);
+  --ds-border: var(--kept-border);
+  --ds-border-input: var(--kept-border-input);
+  --ds-text: var(--kept-ink);
+  --ds-text-muted: var(--kept-ink-muted);
+  --ds-accent: var(--kept-green);
+  --ds-accent-hover: var(--kept-green-hover);
+  --ds-on-accent: var(--kept-on-green);
+  --ds-focus-ring: var(--kept-focus-ring);
   --ds-sky: #2ba0ff;
   --ds-coral: #ff705d;
   --ds-sunshine: #f5e211;
-  --ds-danger: #b42318;
-  --ds-danger-bg: #fbe9e6;
-  --ds-success: #1f6b3c;
-  --ds-success-bg: #e5f4e8;
-  --ds-warning: #7a4a00;
-  --ds-warning-bg: #fff0c9;
+  --ds-danger: var(--kept-danger);
+  --ds-danger-bg: var(--kept-danger-bg);
+  --ds-success: var(--kept-success);
+  --ds-success-bg: var(--kept-success-bg);
+  --ds-warning: var(--kept-warning);
+  --ds-warning-bg: var(--kept-warning-bg);
 
-  /* Type */
-  --ds-font-ui: var(--font-inter), Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    sans-serif;
-  --ds-font-display: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
-  --ds-font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo,
-    monospace;
+  --ds-font-ui: var(--kept-font-sans);
+  --ds-font-display: var(--kept-font-sans);
+  --ds-font-mono: var(--kept-font-mono);
 
-  --ds-text-xs: 12px;
-  --ds-leading-xs: 16px;
+  --ds-text-xs: var(--kept-text-xs);
+  --ds-leading-xs: var(--kept-leading-xs);
   --ds-weight-xs: 500;
-  --ds-text-sm: 14px;
-  --ds-leading-sm: 20px;
+  --ds-text-sm: var(--kept-text-sm);
+  --ds-leading-sm: var(--kept-leading-sm);
   --ds-weight-sm: 400;
-  --ds-text-base: 16px;
-  --ds-leading-base: 24px;
+  --ds-text-base: var(--kept-text-base);
+  --ds-leading-base: var(--kept-leading-base);
   --ds-weight-base: 400;
-  --ds-text-lg: 20px;
-  --ds-leading-lg: 28px;
+  --ds-text-lg: var(--kept-text-lg);
+  --ds-leading-lg: var(--kept-leading-lg);
   --ds-weight-lg: 600;
-  --ds-text-xl: 28px;
-  --ds-leading-xl: 34px;
+  --ds-text-xl: var(--kept-text-xl);
+  --ds-leading-xl: var(--kept-leading-xl);
   --ds-weight-xl: 700;
-  --ds-text-2xl: 40px;
-  --ds-leading-2xl: 44px;
-  --ds-weight-2xl: 700;
+  --ds-text-2xl: var(--kept-text-2xl);
+  --ds-leading-2xl: var(--kept-leading-2xl);
+  --ds-weight-2xl: 800;
 
-  /* Space, radii and shadow */
-  --ds-space-1: 4px;
-  --ds-space-2: 8px;
-  --ds-space-3: 12px;
-  --ds-space-4: 16px;
-  --ds-space-6: 24px;
-  --ds-space-8: 32px;
-  --ds-space-12: 48px;
-  --ds-space-16: 64px;
+  --ds-space-1: var(--kept-space-1);
+  --ds-space-2: var(--kept-space-2);
+  --ds-space-3: var(--kept-space-3);
+  --ds-space-4: var(--kept-space-4);
+  --ds-space-6: var(--kept-space-6);
+  --ds-space-8: var(--kept-space-8);
+  --ds-space-12: var(--kept-space-12);
+  --ds-space-16: var(--kept-space-16);
 
-  --ds-radius-sm: 10px;
-  --ds-radius-md: 10px;
-  --ds-radius-lg: 24px;
-  --ds-radius-full: 50px;
+  --ds-radius-sm: var(--kept-radius-sm);
+  --ds-radius-md: var(--kept-radius-md);
+  --ds-radius-lg: var(--kept-radius-lg);
+  --ds-radius-full: var(--kept-radius-full);
 
-  --ds-shadow-sm: none;
-  --ds-shadow-md: none;
-  --ds-shadow-pass: none;
+  --ds-shadow-sm: var(--kept-shadow-sm);
+  --ds-shadow-md: var(--kept-shadow-md);
+  --ds-shadow-pass: var(--kept-shadow-card);
 
-  /* Motion and layout */
   --ds-motion-fast: 120ms;
   --ds-motion-base: 200ms;
-  --ds-motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ds-content: 1120px;
-  --ds-touch: 44px;
+  --ds-motion-ease: var(--kept-ease-out);
+  --ds-content: var(--kept-max-width);
+  --ds-touch: var(--kept-touch);
 }
 
 @theme inline {
@@ -90,7 +164,14 @@
   --color-surface: var(--ds-surface);
   --color-surface-sunken: var(--ds-surface-sunken);
   --color-border: var(--ds-border);
+  --color-border-strong: var(--kept-border-strong);
   --color-border-input: var(--ds-border-input);
+  --color-kept-surface: var(--kept-surface);
+  --color-kept-green: var(--kept-green);
+  --color-kept-green-hover: var(--kept-green-hover);
+  --color-kept-green-soft: var(--kept-green-soft);
+  --color-kept-ink: var(--kept-ink);
+  --color-kept-muted: var(--kept-ink-muted);
   --color-text: var(--ds-text);
   --color-text-muted: var(--ds-text-muted);
   --color-accent: var(--ds-accent);
@@ -442,11 +523,231 @@ textarea {
   }
 }
 
-/* The counter till is dark, so its focus ring flips to lime. The field colours
-   live on the input utilities in CounterPanel. */
+/* Shared base primitives matching design/mockups/base.css */
+.kept-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--kept-ink);
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.kept-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--kept-green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.kept-mark::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--kept-ink);
+}
+.kept-mark-sm {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+}
+.kept-mark-sm::after {
+  width: 7px;
+  height: 7px;
+}
+
+.h-display {
+  margin: 0;
+  font-size: var(--kept-text-display);
+  line-height: var(--kept-leading-display);
+  letter-spacing: -0.035em;
+}
+.h-section {
+  margin: 0;
+  font-size: 44px;
+  line-height: 48px;
+  letter-spacing: -0.03em;
+}
+.w-light {
+  font-weight: 300;
+}
+.w-heavy {
+  font-weight: 800;
+}
+
+.kept-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--kept-touch);
+  padding: 0 22px;
+  border-radius: var(--kept-radius-full);
+  font-family: var(--kept-font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 140ms ease, transform 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+.kept-btn-sm {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.kept-btn-lg {
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+.kept-btn-counter {
+  min-height: var(--kept-touch-counter);
+  padding: 0 26px;
+  font-size: 17px;
+  border-radius: var(--kept-radius-md);
+}
+.kept-btn-primary {
+  background: var(--kept-green);
+  color: var(--kept-on-green);
+}
+.kept-btn-primary:hover:not(:disabled) {
+  background: var(--kept-green-hover);
+}
+.kept-btn-dark {
+  background: var(--kept-ink);
+  color: var(--kept-ink-on-dark);
+}
+.kept-btn-dark:hover:not(:disabled) {
+  background: #232924;
+}
+.kept-btn-secondary {
+  background: var(--kept-bg);
+  color: var(--kept-ink);
+  border-color: var(--kept-border-strong);
+}
+.kept-btn-secondary:hover:not(:disabled) {
+  background: var(--kept-surface);
+}
+.kept-btn-ghost {
+  background: transparent;
+  color: var(--kept-ink);
+}
+.kept-btn-ghost:hover:not(:disabled) {
+  background: var(--kept-surface);
+}
+.kept-btn-danger {
+  background: var(--kept-danger-bg);
+  color: var(--kept-danger);
+  border-color: #f3c4be;
+}
+.kept-btn-danger:hover:not(:disabled) {
+  background: #fce0dc;
+}
+.kept-btn:disabled {
+  background: var(--kept-surface-sunken);
+  color: #5b615c;
+  cursor: not-allowed;
+  border-color: transparent;
+}
+
+.kept-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--kept-radius-full);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.kept-badge-neutral {
+  background: var(--kept-surface);
+  color: var(--kept-ink);
+  border: 1px solid var(--kept-border);
+}
+.kept-badge-warning {
+  background: var(--kept-warning-bg);
+  color: var(--kept-warning);
+  border: 1px solid #f0d79a;
+}
+.kept-badge-success {
+  background: var(--kept-success-bg);
+  color: var(--kept-success);
+}
+.kept-badge-danger {
+  background: var(--kept-danger-bg);
+  color: var(--kept-danger);
+}
+.kept-badge-dark {
+  background: var(--kept-ink);
+  color: #ffffff;
+}
+.kept-badge-green {
+  background: var(--kept-green);
+  color: var(--kept-ink);
+}
+
+.kept-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--kept-radius-sm);
+  font-size: 14px;
+  line-height: 20px;
+}
+.kept-alert-error {
+  background: var(--kept-danger-bg);
+  color: var(--kept-danger);
+  border: 1px solid #f4c6c0;
+}
+.kept-alert-success {
+  background: var(--kept-success-bg);
+  color: var(--kept-success);
+  border: 1px solid #b9e2c5;
+}
+.kept-alert-warning {
+  background: var(--kept-warning-bg);
+  color: var(--kept-warning);
+  border: 1px solid #f0d79a;
+}
+
+.kept-field-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--kept-ink);
+  margin-bottom: 6px;
+}
+.kept-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: var(--kept-radius-sm);
+  border: 1.5px solid var(--kept-border-input);
+  background: var(--kept-bg);
+  color: var(--kept-ink);
+  font-family: var(--kept-font-sans);
+  font-size: 16px;
+  line-height: 22px;
+}
+.kept-input-error {
+  border-color: var(--kept-danger);
+  background: #fffbfa;
+}
+
+/* The counter till is dark, so its focus ring flips to bright brand green. */
 .counter-till button:focus-visible,
 .counter-till .till-field:focus-visible {
-  outline: 2px solid #8ed462;
+  outline: 2px solid var(--kept-green);
   outline-offset: 2px;
 }
 
