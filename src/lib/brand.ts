@@ -32,9 +32,6 @@ export function supportEmail(): string | null {
   return process.env.SUPPORT_EMAIL?.trim() || (usesDemoSupportEmail() ? DEMO_SUPPORT_EMAIL : null);
 }
 
-/** Where people go for help when no support address is set. */
-export const SUPPORT_PAGE_PATH = "/support";
-
 export type CompanyDetails = {
   legalName: string | null;
   number: string | null;

@@ -59,12 +59,14 @@ export default function SiteFooter() {
                 <span>Start free</span>
                 <span aria-hidden="true">→</span>
               </Link>
-              <a
-                href={email ? `mailto:${email}` : "/support"}
-                className="press inline-flex items-center rounded-full border border-shopink/25 px-4 py-3 text-[14px] font-medium text-shopink transition hover:border-shopink/60"
-              >
-                {email ?? "Contact support"}
-              </a>
+              {email ? (
+                <a
+                  href={`mailto:${email}`}
+                  className="press inline-flex items-center rounded-full border border-shopink/25 px-4 py-3 text-[14px] font-medium text-shopink transition hover:border-shopink/60"
+                >
+                  {email}
+                </a>
+              ) : null}
             </div>
           </div>
 

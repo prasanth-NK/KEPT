@@ -67,8 +67,8 @@ export default function SupportPage() {
           <span>before you print.</span>
         </h1>
         <p className="mt-5 max-w-[52ch] text-[14.5px] leading-relaxed text-quiet sm:text-[16px]">
-          The things shop owners ask us before they print the poster. If your question is not here,
-          write to us and a person will answer.
+          The things shop owners ask us before they print the poster.
+          {email ? " If your question is not here, write to us and a person will answer." : null}
         </p>
         {email ? (
           <a

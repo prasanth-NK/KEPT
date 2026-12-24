@@ -46,7 +46,7 @@ Before merging `preview` → `main` (or running `aws amplifygen3 deploy -e produ
    - `DATABASE_DIR=/tmp/kept-pg` & `CERTS_DIR=/tmp/kept-certs` (writable `/tmp` fallback)
    - `DESIGN_INBOX_KEY` (`--secret`)
    - `RESEND_API_KEY` (`--secret`) & `EMAIL_FROM`
-   - `SUPPORT_EMAIL`: the support address shown on the site, the poster and wallet passes. Until it is set, `/api/health` lists a warning, production shows no address, and test sites show `support@example.com`.
+   - `SUPPORT_EMAIL` (required before launch, because the legal pages send people to support): the support address shown on the site, the poster and wallet passes. Until it is set, `/api/health` lists a warning, production shows no address, and test sites show `support@example.com`.
    - `COMPANY_LEGAL_NAME`, `COMPANY_NUMBER`, `COMPANY_REGISTERED_ADDRESS` (optional): shown in the footer and on the terms and privacy pages when set.
    - Apple Wallet (`APPLE_PASS_TYPE_ID`, `APPLE_TEAM_ID`, certs/APNs keys with `--secret`) & Google Wallet (`GOOGLE_WALLET_ISSUER_ID`, `GOOGLE_WALLET_SA_JSON_BASE64` with `--secret`)
    - Billing (`BILLING_PROVIDER=dodo`, `DODO_*` keys with `--secret`)
