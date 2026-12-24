@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { brand } from "@/lib/brand";
+import { money, moneyWhole } from "@/lib/money";
 import WhyItPaysMotion from "./WhyItPaysMotion";
 
 type IconName = "bolt" | "spark" | "smile" | "heart" | "cat" | "ghost" | "arrow";
@@ -372,16 +373,16 @@ function KindArt({ id }: { id: CardKindId }) {
     return (
       <div>
         <div className="font-display text-[28px] font-medium leading-none tracking-[-0.05em] tabular-nums">
-          $24.00
+          {money(2400)}
         </div>
         <div className="mt-1 font-mono text-[7.5px] uppercase tracking-[0.16em] text-muted">Balance</div>
         <div className="mt-3 flex gap-1.5">
-          {["+ $5", "+ $10"].map((amount) => (
+          {[5, 10].map((amount) => (
             <span
               key={amount}
               className="rounded-full border border-shopink/30 px-2 py-0.5 text-[8px]"
             >
-              {amount}
+              + {moneyWhole(amount * 100)}
             </span>
           ))}
         </div>

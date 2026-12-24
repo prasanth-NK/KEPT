@@ -342,7 +342,7 @@ export default function ShopForm({
               </select>
             </label>
             <label className="block">
-              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Price in dollars</span>
+              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Price in pounds (£)</span>
               <input
                 name="membershipPrice"
                 inputMode="decimal"
@@ -369,7 +369,7 @@ export default function ShopForm({
               />
             </label>
             <label className="block">
-              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Price in dollars</span>
+              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Price in pounds (£)</span>
               <input
                 name="packPrice"
                 inputMode="decimal"
@@ -674,7 +674,7 @@ export default function ShopForm({
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Avg spend per visit ($)</span>
+              <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Avg spend per visit (£)</span>
               <input
                 name="avgVisitSpend"
                 inputMode="decimal"

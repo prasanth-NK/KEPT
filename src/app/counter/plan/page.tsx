@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { allowanceFor } from "@/lib/billing/allowance";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS, PRICE_TEXT } from "@/lib/billing/plans";
 import { billingProvider } from "@/lib/billing/provider";
 import { ensureSeed } from "@/lib/seed";
 import { cancelPlanAction, openPortalAction, startCheckoutAction } from "./actions";
@@ -160,7 +160,7 @@ export default async function PlanPage({
                 <p className="text-[10px] uppercase tracking-[0.18em] text-muted">
                   {PLANS[period].short}
                 </p>
-                <p className="mt-2 font-display text-[22px] leading-tight font-medium tracking-[-0.03em]">{PLANS[period].label}</p>
+                <p className="mt-2 font-display text-[22px] leading-tight font-medium tracking-[-0.03em]">{PRICE_TEXT[period]}</p>
                 <p className="mt-1 text-[14px] text-muted">
                   {period === "month" ? "Cancel any time." : "One payment for the year."}
                 </p>

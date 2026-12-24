@@ -237,7 +237,7 @@ try {
   check("a prepaid card joins", prepaidJoin.status === 200 && prepaidJoin.body.kind === "prepaid", prepaidJoin.body.error);
   const prepaid = prepaidJoin.body;
   const empty = await face(prepaid.serial);
-  check("the prepaid face starts empty", empty.value === "$0.00" && empty.status === "Empty", `${empty.value} · ${empty.status}`);
+  check("the prepaid face starts empty", empty.value === "£0.00" && empty.status === "Empty", `${empty.value} · ${empty.status}`);
   const prepaidPass = await passFor(prepaid.serial, prepaid.token);
   check(
     "the prepaid pass shows the balance",
@@ -256,14 +256,14 @@ try {
 
   const topup = await wallet(prepaidLogin.cookie, prepaid.serial, "topup", "20.00");
   check(
-    "a $20 top up adds the 10% bonus",
-    topup.status === 200 && !topup.body.error && topup.body.member?.face?.value === "$22.00",
+    "a £20 top up adds the 10% bonus",
+    topup.status === 200 && !topup.body.error && topup.body.member?.face?.value === "£22.00",
     topup.body.error || topup.body.member?.face?.value,
   );
   const charge = await wallet(prepaidLogin.cookie, prepaid.serial, "charge", "5.00");
   check(
-    "a $5 charge leaves $17.00",
-    charge.status === 200 && !charge.body.error && charge.body.member?.face?.value === "$17.00",
+    "a £5 charge leaves £17.00",
+    charge.status === 200 && !charge.body.error && charge.body.member?.face?.value === "£17.00",
     charge.body.error || charge.body.member?.face?.value,
   );
   const tooMuch = await wallet(prepaidLogin.cookie, prepaid.serial, "charge", "99.00");

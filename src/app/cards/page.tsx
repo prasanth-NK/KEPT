@@ -7,6 +7,7 @@ import CardChooser, { type ChooserCard } from "@/components/CardChooser";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import type { CardKind } from "@/lib/cards/kind";
+import { money, moneyWhole } from "@/lib/money";
 import { CARD_MATERIALS } from "@/lib/cards/materials";
 import { couponValidUntil } from "@/lib/coupon";
 import { pointsConfig } from "@/lib/points";
@@ -139,9 +140,9 @@ export default async function CardsPage() {
       description: "They top up a balance and pay with it on later visits.",
       memberName: "Ana R.",
       kindLabel: "BALANCE",
-      progress: "$42.50",
+      progress: money(4250),
       headline: "YOUR BALANCE",
-      value: "$42.50",
+      value: money(4250),
       unit: "",
       toGo: "Ready to spend",
       rewardLabel: "TOP UP",
@@ -162,7 +163,7 @@ export default async function CardsPage() {
       toGo: "Renews 2 Jan",
       rewardLabel: "PLAN",
       reward: "Nail club",
-      detail: "$65 a month",
+      detail: `${moneyWhole(6500)} a month`,
       bar: 0.5,
     },
     {
@@ -178,7 +179,7 @@ export default async function CardsPage() {
       toGo: "Valid until 21 May",
       rewardLabel: "PACK",
       reward: "10 class pack",
-      detail: "$150 · 180 days",
+      detail: `${moneyWhole(15000)} · 180 days`,
       bar: 0.7,
     },
     {

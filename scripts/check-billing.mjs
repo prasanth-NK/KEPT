@@ -185,7 +185,7 @@ try {
   );
   check(
     "stamps: the plan page offers both prices",
-    planAt0.html.includes("$29 a month") && planAt0.html.includes("$290 a year"),
+    planAt0.html.includes("£19 + VAT a month") && planAt0.html.includes("£190 + VAT a year"),
   );
   check("stamps: the free plan needs no card", planAt0.html.includes("No card needed"));
 
@@ -263,7 +263,7 @@ try {
   );
   check(
     "stamps: the plan page offers both prices when paused",
-    pausedPlan.html.includes("$29 a month") && pausedPlan.html.includes("$290 a year"),
+    pausedPlan.html.includes("£19 + VAT a month") && pausedPlan.html.includes("£190 + VAT a year"),
   );
 
   // 3. The 101st visit is refused and nothing is logged.
@@ -382,7 +382,7 @@ try {
     "stamps: the plan page says the free stamps are used",
     expiredPlan.html.includes("Your free visits are used. Subscribe to keep stamping."),
   );
-  check("stamps: the plan page offers the prices again", expiredPlan.html.includes("$29 a month"));
+  check("stamps: the plan page offers the prices again", expiredPlan.html.includes("£19 + VAT a month"));
   const expiredCounter = await counterPage(stamps.cookie);
   check("stamps: the counter pauses again", expiredCounter.html.includes("Counter paused"));
 
@@ -604,8 +604,8 @@ try {
   );
   check(
     "the pricing page shows both Unlimited prices",
-    pricingHtml.includes("$29 a month") &&
-      pricingHtml.includes("$290 a year") &&
+    pricingHtml.includes("£19 + VAT a month") &&
+      pricingHtml.includes("£190 + VAT a year") &&
       pricingHtml.includes("save 16%"),
   );
   check(
@@ -614,6 +614,63 @@ try {
       pricingHtml.includes('href="/counter/plan"') &&
       pricingHtml.includes('href="/cards"'),
   );
+
+
+  // --- pounds ---------------------------------------------------------------
+  // No public page, owner page or export may show a dollar amount or say dollars.
+  const dollarPrice = /\$\s?\d|\bdollars?\b|\bUSD\b|US dollars/i;
+  const visible = (html) =>
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&pound;/g, "£");
+  const noDollars = (name, text) => {
+    const hit = visible(text).match(new RegExp(`.{0,30}${dollarPrice.source}.{0,30}`, "i"));
+    check(name, !dollarPrice.test(visible(text)), hit ? hit[0].trim() : "");
+  };
+
+  for (const path of ["/", "/pricing", "/cards", "/support", "/terms", "/signup", "/features", "/refunds", "/privacy"]) {
+    const response = await fetch(`${base}${path}`);
+    const text = await response.text();
+    check(`pounds: ${path} answers`, response.ok, `status ${response.status}`);
+    noDollars(`pounds: ${path} shows no dollar price`, text);
+  }
+  const pricingAgain = await (await fetch(`${base}/pricing`)).text();
+  check(
+    "pounds: the pricing page says pounds sterling and excluding VAT",
+    pricingAgain.includes("Prices are in pounds sterling and exclude VAT.") &&
+      pricingAgain.includes("£22.80 a month or £228 a year"),
+  );
+  const termsHtml = await (await fetch(`${base}/terms`)).text();
+  check(
+    "pounds: the terms say pounds sterling and excluding VAT",
+    termsHtml.includes("in pounds sterling and excluding VAT") && termsHtml.includes("£19 + VAT a month"),
+  );
+
+  for (const path of ["/counter", "/counter/plan", "/counter/dashboard", "/counter/customers", "/counter/shop"]) {
+    const response = await fetch(`${base}${path}`, { headers: { cookie: stamps.cookie } });
+    const text = await response.text();
+    check(`pounds: ${path} answers for the owner`, response.ok, `status ${response.status}`);
+    noDollars(`pounds: ${path} shows no dollar price`, text);
+  }
+
+  const poundsPrepaidLogin = await fetch(`${base}/api/staff/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "maya+prepaid@marlow.test", password: "stamps1234" }),
+  });
+  const poundsPrepaidCookie = (poundsPrepaidLogin.headers.getSetCookie?.()[0] ?? poundsPrepaidLogin.headers.get("set-cookie") ?? "").split(";")[0];
+  check("pounds: the demo prepaid shop signs in", poundsPrepaidCookie.startsWith("kept_session="), `status ${poundsPrepaidLogin.status}`);
+  for (const path of ["/counter", "/counter/dashboard", "/counter/customers", "/counter/shop"]) {
+    const response = await fetch(`${base}${path}`, { headers: { cookie: poundsPrepaidCookie } });
+    noDollars(`pounds: the prepaid shop's ${path} shows no dollar price`, await response.text());
+  }
+  const csv = await fetch(`${base}/api/counter/customers/export`, { headers: { cookie: poundsPrepaidCookie } });
+  const csvText = await csv.text();
+  check("pounds: the customer export answers", csv.ok, `status ${csv.status}`);
+  check("pounds: the customer export names the balance in GBP", csvText.includes('"Balance GBP"') && !csvText.includes("USD"), csvText.split("\r\n")[0]);
+  noDollars("pounds: the customer export shows no dollar price", csvText);
 
   console.log(failures === 0 ? "RESULT: all checks passed" : `RESULT: ${failures} check(s) failed`);
   process.exit(failures === 0 ? 0 : 1);

@@ -592,7 +592,7 @@ login and a signed-in session.
 - The visit gate and the card write share one transaction with the shop row
   locked, so two tablets cannot share the last free visit.
 - `/counter/plan` shows the meter, the free visits left and the two prices:
-  $29 a month or $290 a year. The owner turns on Unlimited with one button.
+  £19 + VAT a month or £190 + VAT a year. The owner turns on Unlimited with one button.
   Cancel keeps the plan to the end of the paid period.
 - A quiet note appears from 80 visits, with the visits left and a link to the
   plan page. `/pricing` shows the free plan and both prices to anyone, and the

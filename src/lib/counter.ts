@@ -1020,7 +1020,7 @@ export async function runWalletAction(input: {
     if (card.card_type !== "prepaid") return { ...fail("This card is not a prepaid card."), member: view(card, false) };
     const amount = centsFromText(input.amountText);
     if (amount === null || amount < 100 || amount > 50_000) {
-      return { ...fail("Top up between $1 and $500."), member: view(card, false) };
+      return { ...fail(`Top up between ${money(100)} and ${money(50_000)}.`), member: view(card, false) };
     }
     const percent = Math.max(0, Math.min(50, card.content.bonusPercent ?? 0));
     const bonus = Math.round((amount * percent) / 100);

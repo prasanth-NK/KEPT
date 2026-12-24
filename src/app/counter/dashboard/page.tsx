@@ -5,6 +5,7 @@ import ShareButton from "@/components/counter/ShareButton";
 import SmartPromptBanner from "@/components/counter/SmartPromptBanner";
 import { requireStaff } from "@/lib/auth";
 import { DASHBOARD_RANGES, shopDashboard } from "@/lib/dashboard";
+import { money } from "@/lib/money";
 import { baseUrlFrom } from "@/lib/request";
 import { ensureSeed } from "@/lib/seed";
 import { listCustomers, type CustomerRow, type Shop } from "@/lib/shops";
@@ -67,7 +68,7 @@ function PassPreview({ shop, latest }: { shop: Shop; latest?: CustomerRow }) {
           ? "Used"
           : "Ready"
         : kind === "prepaid"
-          ? `$${((latest?.balanceCents ?? 0) / 100).toFixed(2)}`
+          ? money(latest?.balanceCents ?? 0)
           : kind === "membership" || kind === "pack"
             ? `${latest?.visitsLeft ?? 0}`
             : `${stamps}`;
@@ -308,9 +309,9 @@ export default async function DashboardPage({
             <div className="rounded-full bg-sandstone px-3.5 py-1.5 text-[12px] font-medium text-shopink">
               Est. {data.days}-day value:{" "}
               <span className="font-semibold tabular-nums">
-                ${(data.estimatedRevenueCents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {money(data.estimatedRevenueCents)}
               </span>{" "}
-              <span className="text-muted">(@ ${(data.avgVisitCents / 100).toFixed(2)}/visit)</span>
+              <span className="text-muted">(@ {money(data.avgVisitCents)}/visit)</span>
             </div>
           ) : (
             <Link

@@ -1130,7 +1130,7 @@ export default function CounterPanel({
                     <input type="hidden" name="serial" value={member.serial} />
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[9.5px] font-medium uppercase tracking-[0.18em] text-muted">
-                        Amount in dollars
+                        Amount in pounds (£)
                       </span>
                       <div className="flex flex-wrap gap-1">
                         {PREPAID_AMOUNTS.map((preset) => (
@@ -1144,7 +1144,7 @@ export default function CounterPanel({
                                 : "border border-shopink/12 bg-surface text-shopink hover:bg-sandstone"
                             }`}
                           >
-                            ${preset.replace(".00", "")}
+                            £{preset.replace(".00", "")}
                           </button>
                         ))}
                       </div>
@@ -1152,7 +1152,7 @@ export default function CounterPanel({
                     <input
                       name="amount"
                       inputMode="decimal"
-                      aria-label="Amount in dollars"
+                      aria-label="Amount in pounds"
                       value={prepaidAmount}
                       onChange={(event) => setPrepaidAmount(event.target.value)}
                       className="mt-2 w-full px-3 py-2 font-mono text-[15px]"

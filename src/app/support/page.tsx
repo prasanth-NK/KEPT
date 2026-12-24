@@ -4,6 +4,7 @@ import FaqItem from "@/components/FaqItem";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { supportEmail } from "@/lib/brand";
+import { PRICE_TEXT } from "@/lib/billing/plans";
 
 // Render on each request, so the support address and company details come
 // from the running environment, not from the values at build time.
@@ -46,7 +47,7 @@ const faqs = [
   },
   {
     q: "How much does it cost?",
-    a: "The first 100 counter visits are free, with every feature. After that, Unlimited is $29 a month or $290 a year. Cancel from the plan page whenever you like.",
+    a: `The first 100 counter visits are free, with every feature. After that, Unlimited is ${PRICE_TEXT.month} or ${PRICE_TEXT.year}. Cancel from the plan page whenever you like.`,
   },
 ];
 

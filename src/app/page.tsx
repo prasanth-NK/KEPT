@@ -6,7 +6,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import Studio from "@/components/Studio";
 import { supportEmail } from "@/lib/brand";
-import { FREE_VISITS } from "@/lib/billing/plans";
+import { FREE_VISITS, PRICE_TEXT } from "@/lib/billing/plans";
 import { renderPass } from "@/lib/pass/service";
 import { baseUrlFrom } from "@/lib/request";
 import { ensureSeed } from "@/lib/seed";
@@ -181,17 +181,17 @@ export default async function Page() {
                       Free for your first {FREE_VISITS} visits.
                     </h2>
                     <p className="mt-3 max-w-[34ch] text-[15.5px] leading-[1.55] text-wall/75">
-                      Run a full program with live wallet passes before paying a dollar.
+                      Run a full program with live wallet passes before paying anything.
                     </p>
                   </div>
 
                   <div className="mt-10 border-t border-white/12 pt-6">
                     <div className="flex items-baseline gap-2.5">
                       <span className="font-display text-[56px] font-semibold leading-none tracking-[-0.05em] text-wall sm:text-[64px]">
-                        $29
+                        {PRICE_TEXT.monthAmount}
                       </span>
                       <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-wall/70">
-                        per month · or $290 / yr
+                        + VAT per month · or {PRICE_TEXT.yearAmount} + VAT / yr
                       </span>
                     </div>
                     <p className="mt-2 text-[13.5px] text-wall/65">

@@ -6,6 +6,7 @@ import { signupAction } from "@/app/signup/actions";
 import WalletPassFrame from "@/components/WalletPassFrame";
 import { CARD_MATERIALS } from "@/lib/cards/materials";
 import type { SignupState } from "@/lib/forms";
+import { money } from "@/lib/money";
 import {
   SIGNUP_KINDS,
   SIGNUP_KIND_UI,
@@ -67,7 +68,7 @@ function previewProps(kind: SignupKind, shopName: string, reward: string) {
     case "prepaid":
       return {
         label: "PREPAID",
-        value: "$25.00",
+        value: money(2500),
         toGo: "Ready to spend at the till",
         rewardLabel: "Top-up bonus",
         reward: displayReward,
