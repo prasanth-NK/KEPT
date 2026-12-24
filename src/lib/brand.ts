@@ -1,8 +1,9 @@
-// The product name lives here. Change it in one place.
+// The product name and mark copy live here. Change them in one place.
 export const brand = {
   name: "Kept.",
   displayName: "Kept",
   tagline: "The card your regulars keep.",
+  ukSubtitle: "Loyalty cards for UK shops",
 };
 
 export function customerFacingName() {
