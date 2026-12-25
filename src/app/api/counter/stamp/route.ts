@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const session = await currentStaff();
   if (!session) return Response.json({ error: "not_signed_in" }, { status: 401 });
 
-  let body: { memberCode?: unknown; code?: unknown };
+  let body: { memberCode?: unknown; code?: unknown; locationId?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -26,6 +26,7 @@ export async function POST(request: Request) {
     memberCode: String(body.memberCode ?? ""),
     code: String(body.code ?? ""),
     baseUrl: baseUrlFrom(request.headers),
+    locationId: body.locationId ? String(body.locationId) : null,
   });
 
   return Response.json(state, { status: state.error ? 422 : 200 });

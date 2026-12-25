@@ -13,16 +13,23 @@ export type AutomationResult = {
   skipped: number;
 };
 
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
 async function sendBirthdays(shop: Shop, now: number): Promise<{ sent: number; skipped: number }> {
   const today = shopDate(now, shop.timezone);
   const pg = await db();
+  const includeFeb29 = !isLeapYear(today.year) && today.month === 2 && today.day === 28;
   const res = await pg.query<CardRow>(
     `select * from cards
       where shop_id = $1
-        and birthday_month = $2
-        and birthday_day = $3
+        and (
+          (birthday_month = $2 and birthday_day = $3)
+          or ($5::boolean and birthday_month = 2 and birthday_day = 29)
+        )
         and coalesce(birthday_year, 0) <> $4`,
-    [shop.id, today.month, today.day, today.year],
+    [shop.id, today.month, today.day, today.year, includeFeb29],
   );
 
   let sent = 0;

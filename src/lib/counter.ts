@@ -30,7 +30,14 @@ import {
   usePackVisit,
 } from "./repo";
 import { centsFromText, money, membershipPlan, packPlan } from "./cards/wallet";
-import { findCardByMemberCode, isDoubleStampsActive, normaliseMemberCode, syncShopToCards, type ShopLocation } from "./shops";
+import {
+  findCardByMemberCode,
+  isDoubleStampsActive,
+  normaliseMemberCode,
+  resolveShopLocationId,
+  syncShopToCards,
+  type ShopLocation,
+} from "./shops";
 import type { Shop } from "./shops";
 import { emitShopWebhook } from "./webhooks";
 import { pushPassUpdate, type PushReport } from "./wallet/push";
@@ -94,17 +101,20 @@ export async function stampByCode(input: {
   const memberCode = normaliseMemberCode(input.memberCode);
   if (memberCode.length < 4) return fail("Enter the member code from the card.");
 
+  const locationId = await resolveShopLocationId(input.session.shop.id, input.locationId);
+  const resolvedInput = { ...input, locationId };
+
   const card = await findCardByMemberCode(input.session.shop.id, memberCode);
   if (!card) return fail(`No card ${memberCode} in this shop.`);
 
   if (card.card_type === "coupon") {
-    return useCouponAtCounter({ ...input, card });
+    return useCouponAtCounter({ ...resolvedInput, card });
   }
   if (card.card_type === "points") {
-    return addPointsAtCounter({ ...input, card });
+    return addPointsAtCounter({ ...resolvedInput, card });
   }
   if (card.card_type === "membership" || card.card_type === "pack") {
-    return useWalletVisit({ ...input, card });
+    return useWalletVisit({ ...resolvedInput, card });
   }
   if (card.card_type === "prepaid") {
     return { ...fail("Open this card, then top up or charge it."), member: view(card, false) };
@@ -185,7 +195,7 @@ export async function stampByCode(input: {
           code: input.code.replace(/\D/g, ""),
           now,
           snapshot,
-          locationId: input.locationId,
+          locationId,
         },
         tx,
       );
@@ -718,7 +728,7 @@ async function addPointsAtCounter(input: {
     points: earned,
     pointsNeeded: target,
     visits: latest.visits,
-    doubled: input.session.shop.double_stamps,
+    doubled: multiplier > 1,
   });
 
   const note =

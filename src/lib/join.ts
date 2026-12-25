@@ -152,36 +152,45 @@ export async function createJoinCard(
 
     const pg = await db();
     try {
-      const res = await pg.query<CardRow>(
-        `insert into cards
-           (serial, pass_type, version, auth_token, content, updated_ms, shop_id, member_code, code_secret, code_token, created_ms,
-            birthday_month, birthday_day, visits, join_source, card_type)
-         values ($1, 'storeCard', 1, $2, $3::jsonb, $4, $5, $6, $7, $8, $4, $9, $10, $11, $12, $13)
-         on conflict do nothing
-         returning *`,
-        [
-          serial,
-          newAuthToken(),
-          JSON.stringify(content),
-          now,
-          shop.id,
-          memberCode,
-          newCodeSecret(),
-          newCodeToken(),
-          birthday?.month ?? null,
-          birthday?.day ?? null,
-          welcome ? 1 : 0,
-          source,
-          kind,
-        ],
-      );
+      const outcome = await pg.transaction(async (tx): Promise<{ paused: true } | { card: CardRow | null }> => {
+        await tx.query("select id from shops where id = $1 for update", [shop.id]);
+        const currentAllowance = await allowanceFor(shop.id, tx);
+        if (currentAllowance.paused) return { paused: true };
 
-      const card = res.rows[0];
+        const res = await tx.query<CardRow>(
+          `insert into cards
+             (serial, pass_type, version, auth_token, content, updated_ms, shop_id, member_code, code_secret, code_token, created_ms,
+              birthday_month, birthday_day, visits, join_source, card_type)
+           values ($1, 'storeCard', 1, $2, $3::jsonb, $4, $5, $6, $7, $8, $4, $9, $10, $11, $12, $13)
+           on conflict do nothing
+           returning *`,
+          [
+            serial,
+            newAuthToken(),
+            JSON.stringify(content),
+            now,
+            shop.id,
+            memberCode,
+            newCodeSecret(),
+            newCodeToken(),
+            birthday?.month ?? null,
+            birthday?.day ?? null,
+            welcome ? 1 : 0,
+            source,
+            kind,
+          ],
+        );
+        return { card: res.rows[0] ?? null };
+      });
+
+      if ("paused" in outcome) throw new Error("shop-paused");
+      const card = outcome.card;
       if (card) {
         await logEvent("join", `${firstName} joined with card ${memberCode}`, serial);
         return card;
       }
     } catch (error) {
+      if (error instanceof Error && error.message === "shop-paused") throw error;
       // A member code is unique inside a shop. Rare, but take a new one.
       if (!/duplicate|unique/i.test(String(error))) throw error;
     }
@@ -247,12 +256,20 @@ export async function joinShop(input: {
   }
 
   // A real friend link wins over the printed QR. The card remembers where it came from.
-  const card = await createJoinCard(
-    input.shop,
-    firstName,
-    birthday,
-    referrer ? "friend" : normaliseJoinSource(input.src),
-  );
+  let card: CardRow;
+  try {
+    card = await createJoinCard(
+      input.shop,
+      firstName,
+      birthday,
+      referrer ? "friend" : normaliseJoinSource(input.src),
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message === "shop-paused") {
+      return { ok: false, error: "This shop is not taking new cards right now." };
+    }
+    throw error;
+  }
 
   if (referralsOpen && ref && referrer && referrer.serial !== card.serial) {
     try {
