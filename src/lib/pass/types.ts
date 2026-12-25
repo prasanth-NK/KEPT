@@ -96,6 +96,8 @@ export type CardRow = {
   last_second_visit_ms?: number;
   scratch_revealed_ms?: number;
   created_ms?: number | null;
+  google_saved_ms?: number | null;
+  google_synced_version?: number;
   card_type: CardKind;
 };
 

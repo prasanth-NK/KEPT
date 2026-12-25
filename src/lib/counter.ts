@@ -463,7 +463,7 @@ export async function undoStamp(input: {
   if (!restored) return fail(problem || "Could not undo this visit.");
 
   const pass = await renderPass(restored.serial, input.baseUrl);
-  const report = pass ? await pushPassUpdate(restored.serial, pass.passTypeId) : null;
+  const report = pass ? await pushPassUpdate(restored.serial, pass.passTypeId, { notify: false }) : null;
   await logEvent(
     "undo",
     `${input.session.staff.name} undid a visit for ${restored.content.memberName}`,

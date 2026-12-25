@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { cleanupDesignRequests } from "@/lib/design-request";
+import { runDueGoogleSyncs } from "@/lib/wallet/google-sync";
 import { runDueCampaigns } from "./campaigns";
 import { runAutomations } from "./automation";
 import { setWorkerWake } from "./wake";
@@ -50,6 +51,7 @@ async function tick() {
     // when no operator opens the page.
     await runDueCampaigns();
     await runAutomations();
+    await runDueGoogleSyncs();
 
     const now = Date.now();
     if (!state.__keptDesignCleanupMs || now - state.__keptDesignCleanupMs > 86_400_000) {
