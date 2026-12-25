@@ -8,18 +8,16 @@ import { googleConfigured, googleIssuerId } from "@/lib/wallet/google";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** A small probe for uptime checks and for the status row in the UI. */
+/** Honest readiness probe: verifies a live database query and pass signer. */
 export async function GET() {
-  // Fly calls this every 30 seconds. That is a reliable boot for the worker,
-  // even when no one opens a page after a restart.
   startMessageRunner();
 
-  // Keep internal paths and settings out of the public probe in production.
   const expose = process.env.NODE_ENV !== "production";
   let database = false;
   let databaseError = "";
   try {
-    await db();
+    const handle = await db();
+    await handle.query("select 1");
     database = true;
   } catch (error) {
     databaseError = expose && error instanceof Error ? error.message : "database_unavailable";
@@ -36,6 +34,8 @@ export async function GET() {
     signerError = expose && error instanceof Error ? error.message : "signer_unavailable";
   }
 
+  const ok = database && signer !== "error";
+
   // Settings the operator should fill in. A warning never changes ok or the status.
   const warnings: string[] = [];
   if (usesDemoSupportEmail()) {
@@ -46,7 +46,7 @@ export async function GET() {
 
   return Response.json(
     {
-      ok: database && signer !== "error",
+      ok,
       warnings,
       database,
       databaseError,
@@ -58,6 +58,6 @@ export async function GET() {
       apns: Boolean(apnsConfig()),
       time: new Date().toISOString(),
     },
-    { headers: { "cache-control": "no-store" } },
+    { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } },
   );
 }

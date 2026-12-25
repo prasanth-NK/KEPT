@@ -512,18 +512,35 @@ function wrapPgPool(pool: Pool): Database {
   };
 }
 
+function attachPoolLifecycle(pool: Pool, label: string) {
+  pool.on("error", (error) => {
+    console.error(`postgres pool error (${label}):`, error);
+    // Drop the cached database handle so the next request creates a fresh pool.
+    holder.__keptDb = undefined;
+  });
+}
+
 async function open(): Promise<Database> {
   if (useAmplifyPostgres()) {
     const connector = createDatabaseConnector();
     const pool = new Pool(await connector.pgConfig());
+    attachPoolLifecycle(pool, "amplify");
     await pool.query("select 1");
     return wrapPgPool(pool);
   }
 
   if (process.env.DATABASE_URL?.trim()) {
     const pool = new Pool({ connectionString: process.env.DATABASE_URL.trim() });
+    attachPoolLifecycle(pool, "url");
+    await pool.query("select 1");
     await pool.query(SCHEMA);
     return wrapPgPool(pool);
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "PostgreSQL is not configured for production. Set Amplify database variables or DATABASE_URL; refusing to fall back to a temporary database.",
+    );
   }
 
   const { PGlite } = await import("@electric-sql/pglite");
