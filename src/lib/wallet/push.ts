@@ -1,10 +1,18 @@
 import { registrationsFor, unregisterDevice } from "@/lib/repo";
 import { sendPassUpdate } from "./apns";
+import { syncGoogleCardOnUpdate } from "./google-sync";
 
 export type PushReport = { devices: number; pushed: number; skipped: boolean; reason: string };
 
-/** Tell every registered phone to fetch the new pass. */
-export async function pushPassUpdate(serial: string, passTypeId: string): Promise<PushReport> {
+/**
+ * Tell every registered Apple phone to fetch the new pass, and sync the live
+ * Google Wallet LoyaltyObject (plus optional notification alert within quota).
+ */
+export async function pushPassUpdate(
+  serial: string,
+  passTypeId: string,
+  options: { notify?: boolean } = {},
+): Promise<PushReport> {
   const registrations = await registrationsFor(serial);
   let pushed = 0;
   let skipped = false;
@@ -18,6 +26,12 @@ export async function pushPassUpdate(serial: string, passTypeId: string): Promis
       skipped = true;
       reason = result.reason ?? "";
     }
+  }
+
+  try {
+    await syncGoogleCardOnUpdate(serial, { notify: options.notify ?? true });
+  } catch {
+    // Sync errors are queued for retry and must never block the pass response.
   }
 
   return { devices: registrations.length, pushed, skipped, reason };

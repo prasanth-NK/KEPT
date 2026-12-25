@@ -449,6 +449,35 @@ create index if not exists staff_shop_idx on staff (shop_id);
 create index if not exists sessions_expiry_idx on sessions (expires_ms);
 create index if not exists stamps_shop_idx on stamps (shop_id, created_ms desc);
 create unique index if not exists cards_shop_code_idx on cards (shop_id, member_code);
+
+-- Google Wallet sync state, retry queue, and 24-hour alert cap tracking.
+alter table cards add column if not exists google_saved_ms double precision;
+alter table cards add column if not exists google_synced_version integer not null default 0;
+
+create table if not exists google_sync_jobs (
+  card_serial text primary key references cards(serial) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'sending', 'sent', 'failed')),
+  attempts integer not null default 0,
+  notify boolean not null default false,
+  notification_header text,
+  notification_body text,
+  next_try_ms double precision,
+  sending_ms double precision,
+  last_error text,
+  updated_ms double precision not null
+);
+
+create index if not exists google_sync_jobs_due_idx
+  on google_sync_jobs (status, next_try_ms);
+
+create table if not exists google_wallet_alerts (
+  id text primary key,
+  card_serial text not null references cards(serial) on delete cascade,
+  sent_ms double precision not null
+);
+
+create index if not exists google_wallet_alerts_serial_idx
+  on google_wallet_alerts (card_serial, sent_ms desc);
 `;
 
 /** The pool or a transaction. Both can run a query. */
