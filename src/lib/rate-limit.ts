@@ -1,52 +1,140 @@
+import { isIP } from "node:net";
+import { db } from "./db";
+
 /**
- * A small fixed-window limiter for one server process.
+ * Shared database-backed fixed-window rate limiter and IP extractor.
  *
- * It stops a script that hammers signup, join or a demo endpoint. The counts
- * live in memory, so a second instance starts with empty buckets. Move this to
- * Redis or Postgres before the app runs more than one process.
+ * All server instances share Postgres/PGlite buckets so restarts and parallel
+ * compute workers cannot reset or bypass rate limits and login lockouts.
  */
-type Bucket = { count: number; resetMs: number };
-
-const buckets = new Map<string, Bucket>();
-const MAX_KEYS = 20_000;
-
 export type LimitResult = { ok: true } | { ok: false; retryAfter: number };
 
-export function take(key: string, max: number, windowMs: number, now = Date.now()): LimitResult {
-  if (buckets.size > MAX_KEYS) prune(now);
+const MAX_KEY_LEN = 180;
 
-  const bucket = buckets.get(key);
-  if (!bucket || now >= bucket.resetMs) {
-    buckets.set(key, { count: 1, resetMs: now + windowMs });
-    return { ok: true };
+function sanitizeKey(key: string): string {
+  return key.slice(0, MAX_KEY_LEN);
+}
+
+/**
+ * Record one attempt in a fixed window backed by `rate_limits`.
+ * Returns `{ ok: true }` up to `max` calls per `windowMs`, then `{ ok: false, retryAfter }`.
+ */
+export async function take(
+  key: string,
+  max: number,
+  windowMs: number,
+  now = Date.now(),
+): Promise<LimitResult> {
+  const pg = await db();
+  const safeKey = sanitizeKey(key);
+  const nextReset = now + windowMs;
+
+  const res = await pg.query<{ count: number; reset_ms: number }>(
+    `insert into rate_limits (bucket_key, count, reset_ms)
+     values ($1, 1, $2)
+     on conflict (bucket_key) do update
+       set count = case
+             when rate_limits.reset_ms <= $3 then 1
+             else rate_limits.count + 1
+           end,
+           reset_ms = case
+             when rate_limits.reset_ms <= $3 then $2
+             else rate_limits.reset_ms
+           end
+     returning count, reset_ms`,
+    [safeKey, nextReset, now],
+  );
+
+  // Periodically clear expired buckets to keep the table compact.
+  if (Math.random() < 0.02) {
+    await pg.query("delete from rate_limits where reset_ms <= $1", [now]).catch(() => undefined);
   }
-  if (bucket.count >= max) {
-    return { ok: false, retryAfter: Math.max(1, Math.ceil((bucket.resetMs - now) / 1000)) };
+
+  const row = res.rows[0];
+  if (!row) return { ok: true };
+  if (Number(row.count) > max) {
+    return {
+      ok: false,
+      retryAfter: Math.max(1, Math.ceil((Number(row.reset_ms) - now) / 1000)),
+    };
   }
-  bucket.count += 1;
   return { ok: true };
 }
 
-/**
- * The address to count against. Fly sets fly-client-ip itself. If a proxy only
- * sets x-forwarded-for, use the last value (the one the proxy added), not the
- * first value a client can forge. Without a header, every request on the
- * machine shares one bucket.
- */
-export function clientIpFrom(headers: Headers): string {
-  const fly = headers.get("fly-client-ip")?.trim();
-  if (fly) return fly;
-  const forwarded = headers.get("x-forwarded-for") ?? "";
-  const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean);
-  if (parts.length > 0) return parts[parts.length - 1];
-  const real = headers.get("x-real-ip")?.trim();
-  if (real) return real;
-  return "local";
+/** Check whether a bucket has already reached its threshold without incrementing it. */
+export async function isLimited(key: string, max: number, now = Date.now()): Promise<boolean> {
+  const pg = await db();
+  const res = await pg.query<{ count: number; reset_ms: number }>(
+    "select count, reset_ms from rate_limits where bucket_key = $1",
+    [sanitizeKey(key)],
+  );
+  const row = res.rows[0];
+  if (!row || Number(row.reset_ms) <= now) return false;
+  return Number(row.count) >= max;
 }
 
-/** Drop buckets whose window has ended, so the map cannot grow forever. */
-function prune(now: number) {
-  for (const [key, bucket] of buckets) {
-    if (now >= bucket.resetMs) buckets.delete(key);
+export async function clearLimit(key: string): Promise<void> {
+  const pg = await db();
+  await pg.query("delete from rate_limits where bucket_key = $1", [sanitizeKey(key)]);
+}
+
+function normalizeIpCandidate(raw: string): string | null {
+  const value = raw.trim();
+  if (!value || value.length > 80) return null;
+
+  if (isIP(value)) return value;
+
+  // Handle CloudFront's `[ipv6]:port` or `ipv4:port` format cleanly.
+  if (value.startsWith("[")) {
+    const close = value.indexOf("]");
+    if (close > 1) {
+      const inside = value.slice(1, close);
+      if (isIP(inside)) return inside;
+    }
+    return null;
   }
+
+  const lastColon = value.lastIndexOf(":");
+  if (lastColon > 0 && value.indexOf(":") === lastColon) {
+    const hostOnly = value.slice(0, lastColon);
+    if (isIP(hostOnly)) return hostOnly;
+  }
+
+  return null;
+}
+
+function trustedProxyHops(): number {
+  const raw = Number(process.env.TRUSTED_PROXY_HOPS ?? 1);
+  if (!Number.isFinite(raw) || raw < 1) return 1;
+  return Math.min(8, Math.floor(raw));
+}
+
+/**
+ * Derive a client IP for rate limiting without trusting spoofable left-hand proxy headers.
+ *
+ * Uses the rightmost proxy-appended `x-forwarded-for` entry (configurable via
+ * `TRUSTED_PROXY_HOPS` for multi-CDN chains on AWS CloudFront / Amplify),
+ * falling back to CloudFront viewer address and `x-real-ip` only as validated IPs.
+ */
+export function clientIpFrom(headers: Headers): string {
+  const forwarded = headers.get("x-forwarded-for") ?? "";
+  if (forwarded) {
+    const candidates = forwarded
+      .split(",")
+      .map((part) => normalizeIpCandidate(part))
+      .filter((ip): ip is string => Boolean(ip));
+    if (candidates.length > 0) {
+      const index = Math.max(0, candidates.length - trustedProxyHops());
+      return candidates[index];
+    }
+  }
+
+  for (const header of ["cloudfront-viewer-address", "x-real-ip"]) {
+    const value = headers.get(header);
+    if (!value) continue;
+    const ip = normalizeIpCandidate(value);
+    if (ip) return ip;
+  }
+
+  return "local";
 }

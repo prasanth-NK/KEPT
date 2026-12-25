@@ -449,6 +449,16 @@ create index if not exists staff_shop_idx on staff (shop_id);
 create index if not exists sessions_expiry_idx on sessions (expires_ms);
 create index if not exists stamps_shop_idx on stamps (shop_id, created_ms desc);
 create unique index if not exists cards_shop_code_idx on cards (shop_id, member_code);
+
+-- Shared fixed-window buckets and login lockouts across server processes.
+create table if not exists rate_limits (
+  bucket_key text primary key,
+  count integer not null default 1,
+  reset_ms double precision not null
+);
+
+create index if not exists rate_limits_reset_idx
+  on rate_limits (reset_ms);
 `;
 
 /** The pool or a transaction. Both can run a query. */

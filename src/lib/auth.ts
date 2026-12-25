@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
+import { clearLimit, isLimited, take } from "./rate-limit";
 import { isDemoEmail } from "./staff-tokens";
 import { findStaffByEmail, getShop, type Shop, type StaffMember } from "./shops";
 
@@ -42,37 +43,16 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return timingSafeEqual(key, expected);
 }
 
-// A small in-memory guard. One process, so a Map is enough for Phase 2.
-const failed = new Map<string, { count: number; resetMs: number }>();
-
-function tooMany(email: string): boolean {
-  const entry = failed.get(email);
-  if (!entry) return false;
-  if (Date.now() > entry.resetMs) {
-    failed.delete(email);
-    return false;
-  }
-  return entry.count >= MAX_FAILED;
+function loginLockKey(email: string): string {
+  return `login-lock:${email}`;
 }
 
-function noteFailure(email: string) {
-  const now = Date.now();
-  // Keep the map small even when many addresses fail once.
-  if (failed.size > 10_000) {
-    for (const [key, entry] of failed) {
-      if (now > entry.resetMs) failed.delete(key);
-    }
-    if (failed.size > 10_000) {
-      const oldest = failed.keys().next().value;
-      if (oldest) failed.delete(oldest);
-    }
-  }
-  const entry = failed.get(email);
-  if (!entry || now > entry.resetMs) {
-    failed.set(email, { count: 1, resetMs: now + FAILED_WINDOW_MS });
-    return;
-  }
-  entry.count += 1;
+async function tooMany(email: string): Promise<boolean> {
+  return isLimited(loginLockKey(email), MAX_FAILED);
+}
+
+async function noteFailure(email: string): Promise<void> {
+  await take(loginLockKey(email), MAX_FAILED, FAILED_WINDOW_MS);
 }
 
 export type SignInResult = { ok: true } | { ok: false; error: string };
@@ -80,7 +60,7 @@ export type SignInResult = { ok: true } | { ok: false; error: string };
 export async function signInStaff(email: string, password: string): Promise<SignInResult> {
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanEmail || !password) return { ok: false, error: "Enter your email and password." };
-  if (tooMany(cleanEmail)) {
+  if (await tooMany(cleanEmail)) {
     return { ok: false, error: "Too many tries. Wait five minutes and try again." };
   }
 
@@ -93,15 +73,15 @@ export async function signInStaff(email: string, password: string): Promise<Sign
     // Do the same scrypt work for an unknown email, so the response time does
     // not tell an attacker which addresses have a login.
     await scrypt(password, Buffer.alloc(16), 64);
-    noteFailure(cleanEmail);
+    await noteFailure(cleanEmail);
     return { ok: false, error: "That email and password do not match." };
   }
   if (!(await verifyPassword(password, staff.password_hash))) {
-    noteFailure(cleanEmail);
+    await noteFailure(cleanEmail);
     return { ok: false, error: "That email and password do not match." };
   }
 
-  failed.delete(cleanEmail);
+  await clearLimit(loginLockKey(cleanEmail));
 
   const token = randomBytes(32).toString("hex");
   const now = Date.now();

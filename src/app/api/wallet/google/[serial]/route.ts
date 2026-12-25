@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, ctx: { params: Promise<{ serial: string }> }) {
   const { serial } = await ctx.params;
-  const verdict = take(`google-pass:${clientIpFrom(request.headers)}`, 60, 60_000);
+  const verdict = await take(`google-pass:${clientIpFrom(request.headers)}`, 60, 60_000);
   if (!verdict.ok) {
     return Response.json(
       { error: "too_many_requests" },
