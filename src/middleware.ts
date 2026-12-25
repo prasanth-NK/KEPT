@@ -74,12 +74,12 @@ function sameOriginAllowed(request: NextRequest): boolean {
   return allowed.has(originHost);
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (request.method === "GET" && /^\/api\/cards\/[^/]+\/code$/.test(pathname)) {
     const ip = clientIpFrom(request.headers);
-    const verdict = take(`card-code:${ip}`, 120, MINUTE);
+    const verdict = await take(`card-code:${ip}`, 120, MINUTE);
     if (!verdict.ok) {
       return NextResponse.json(
         { error: `Too many requests. Try again in ${verdict.retryAfter} seconds.` },
@@ -102,7 +102,7 @@ export function middleware(request: NextRequest) {
   if (!rule) return NextResponse.next();
 
   const ip = clientIpFrom(request.headers);
-  const verdict = take(`${rule.key}:${ip}:${pathname}`, rule.max, rule.windowMs);
+  const verdict = await take(`${rule.key}:${ip}:${pathname}`, rule.max, rule.windowMs);
   if (verdict.ok) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {
@@ -118,6 +118,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
+  runtime: "nodejs",
   matcher: [
     "/api/demo/:path*",
     "/api/v1/log",

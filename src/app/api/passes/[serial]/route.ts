@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 /** The download the "Add to Apple Wallet" button points at. */
 export async function GET(request: Request, ctx: { params: Promise<{ serial: string }> }) {
   const { serial } = await ctx.params;
-  const verdict = take(`pass:${clientIpFrom(request.headers)}`, 60, 60_000);
+  const verdict = await take(`pass:${clientIpFrom(request.headers)}`, 60, 60_000);
   if (!verdict.ok) {
     return Response.json(
       { error: "too_many_requests" },

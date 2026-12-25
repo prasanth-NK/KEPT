@@ -12,7 +12,7 @@ export async function GET(
   request: Request,
   ctx: { params: Promise<{ deviceId: string; passTypeId: string }> },
 ) {
-  const verdict = take(`device-list:${clientIpFrom(request.headers)}`, 120, 60_000);
+  const verdict = await take(`device-list:${clientIpFrom(request.headers)}`, 120, 60_000);
   if (!verdict.ok) {
     return new Response(null, {
       status: 429,

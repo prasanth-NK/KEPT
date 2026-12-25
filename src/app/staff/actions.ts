@@ -28,8 +28,8 @@ const RESET_LIMIT = 5;
 const RESET_WINDOW_MS = 15 * 60 * 1000;
 
 /** A bounded guard. It stops a loop from sending many reset mails. */
-function allowReset(email: string): boolean {
-  return take(`reset:${email}`, RESET_LIMIT, RESET_WINDOW_MS).ok;
+async function allowReset(email: string): Promise<boolean> {
+  return (await take(`reset:${email}`, RESET_LIMIT, RESET_WINDOW_MS)).ok;
 }
 
 export async function verifyEmailAction(formData: FormData): Promise<void> {
@@ -77,7 +77,7 @@ export async function forgotPasswordAction(
     ok: "If that email has a login, a reset link is on its way.",
   };
 
-  if (!allowReset(email)) return generic;
+  if (!(await allowReset(email))) return generic;
 
   const staff = await findStaffByEmail(email);
   if (!staff) return generic;
