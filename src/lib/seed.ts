@@ -86,10 +86,10 @@ export type Seed = {
   card: CardRow;
 };
 
-let seedPromise: Promise<Seed> | null = null;
+let seedPromise: Promise<Seed | null> | null = null;
 
-/** Runs once per process. Safe to call from every page. */
-export function ensureSeed(): Promise<Seed> {
+/** Runs once per process. In production, starts the message runner without creating demo shops. */
+export function ensureSeed(): Promise<Seed | null> {
   if (!seedPromise) {
     seedPromise = seed().catch((error) => {
       seedPromise = null;
@@ -99,7 +99,11 @@ export function ensureSeed(): Promise<Seed> {
   return seedPromise;
 }
 
-async function seed(): Promise<Seed> {
+async function seed(): Promise<Seed | null> {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_DEMO_SEED !== "1") {
+    startMessageRunner();
+    return null;
+  }
   await removeLegacyDemoShops();
 
   const existing = await getShopBySlug(DEMO_SHOP_SLUG);
