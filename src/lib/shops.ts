@@ -111,6 +111,7 @@ function normaliseShop(row: Shop): Shop {
     happy_hour: row.happy_hour ?? null,
     webhook_url: row.webhook_url ?? null,
     webhook_secret: row.webhook_secret ?? null,
+    created_ms: Number(row.created_ms ?? 0),
   };
 }
 
@@ -142,11 +143,17 @@ export function isHappyHourNow(
     const hour = hourRaw === 24 ? 0 : hourRaw;
     const day = WEEKDAY_INDEX[weekday];
     if (day === undefined || Number.isNaN(hour)) return false;
-    if (!schedule.days.includes(day)) return false;
     if (schedule.startHour < schedule.endHour) {
-      return hour >= schedule.startHour && hour < schedule.endHour;
+      return schedule.days.includes(day) && hour >= schedule.startHour && hour < schedule.endHour;
     }
-    return hour >= schedule.startHour || hour < schedule.endHour;
+    if (schedule.startHour > schedule.endHour) {
+      const yesterday = (day + 6) % 7;
+      return (
+        (schedule.days.includes(day) && hour >= schedule.startHour) ||
+        (schedule.days.includes(yesterday) && hour < schedule.endHour)
+      );
+    }
+    return false;
   } catch {
     return false;
   }
@@ -197,6 +204,20 @@ export async function insertLocation(
   );
   const created = await pg.query<ShopLocation>("select * from locations where shop_id = $1 and name = $2", [shopId, input.name]);
   return created.rows[0];
+}
+
+export async function resolveShopLocationId(
+  shopId: string,
+  locationId: string | null | undefined,
+): Promise<string | null> {
+  const id = locationId?.trim();
+  if (!id) return null;
+  const pg = await db();
+  const res = await pg.query<{ id: string }>(
+    "select id from locations where id = $1 and shop_id = $2",
+    [id, shopId],
+  );
+  return res.rows[0]?.id ?? null;
 }
 
 export async function deleteLocation(shopId: string, id: string) {
@@ -597,7 +618,15 @@ export async function listCustomers(shopId: string, search = "", limit = 100): P
       limit $3`,
     [shopId, term, limit],
   );
-  return res.rows;
+  return res.rows.map((row) => ({
+    ...row,
+    validUntilMs:
+      row.validUntilMs !== null && row.validUntilMs !== undefined
+        ? Number(row.validUntilMs)
+        : null,
+    createdMs: Number(row.createdMs ?? 0),
+    lastStampMs: Number(row.lastStampMs ?? 0),
+  }));
 }
 
 export async function createShop(input: ReturnType<typeof demoShopInput>): Promise<Shop> {

@@ -825,7 +825,7 @@ export async function updatedSince(
       order by c.updated_ms desc`,
     [deviceId, passTypeId, sinceMs],
   );
-  const lastUpdated = res.rows.reduce((max, row) => Math.max(max, row.updated_ms), 0);
+  const lastUpdated = res.rows.reduce((max, row) => Math.max(max, Number(row.updated_ms)), 0);
   return { serials: res.rows.map((row) => row.card_serial), lastUpdated };
 }
 

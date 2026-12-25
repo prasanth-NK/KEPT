@@ -94,129 +94,135 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
   const until = startOfDay(addDays(today, 1), shop.timezone);
 
   const pg = await db();
-  const [
-    newCards,
-    totalCards,
-    visits,
-    rewards,
-    activeCards,
-    returningCustomers,
-    sourceRows,
-    joinRows,
-    rewardRows,
-    visitRows,
-    funnelRow,
-    nearCountRow,
-    lapsedCountRow,
-    branchRows,
-  ] = await Promise.all([
-      pg.query<{ n: number }>(
-        `select count(*)::int as n from cards
-          where shop_id = $1 and coalesce(created_ms, updated_ms) >= $2 and coalesce(created_ms, updated_ms) < $3`,
-        [shop.id, since, until],
-      ),
-      pg.query<{ n: number }>("select count(*)::int as n from cards where shop_id = $1", [shop.id]),
-      pg.query<{ n: number }>(
-        "select count(*)::int as n from stamps where shop_id = $1 and voided_ms is null and created_ms >= $2 and created_ms < $3",
-        [shop.id, since, until],
-      ),
-      pg.query<{ n: number }>(
-        "select count(*)::int as n from redemptions where shop_id = $1 and redeemed_ms >= $2 and redeemed_ms < $3",
-        [shop.id, since, until],
-      ),
-      pg.query<{ n: number }>(
-        `select count(distinct card_serial)::int as n from stamps
-          where shop_id = $1 and voided_ms is null and created_ms >= $2 and created_ms < $3`,
-        [shop.id, since, until],
-      ),
-      pg.query<{ n: number }>(
-        `select count(*)::int as n from (
-           select card_serial, created_ms,
-                  row_number() over (partition by card_serial order by created_ms asc) as step
-             from stamps
-            where shop_id = $1 and voided_ms is null and created_ms < $2
-         ) t
-         where t.step = 4 and t.created_ms >= $3`,
-        [shop.id, until, since],
-      ),
-      pg.query<{ source: string; n: number }>(
-        `select coalesce(join_source, 'direct') as source, count(*)::int as n
-           from cards
-          where shop_id = $1 and coalesce(created_ms, updated_ms) >= $2 and coalesce(created_ms, updated_ms) < $3
-          group by 1`,
-        [shop.id, since, until],
-      ),
-      pg.query<{ name: string; code: string; source: string; created_ms: number }>(
-        `select coalesce(content->>'memberName', 'Member') as name,
-                coalesce(member_code, '') as code,
-                coalesce(join_source, 'direct') as source,
-                coalesce(created_ms, updated_ms) as created_ms
-           from cards
-          where shop_id = $1 and coalesce(created_ms, updated_ms) >= $2 and coalesce(created_ms, updated_ms) < $3
-          order by coalesce(created_ms, updated_ms) desc
-          limit 5`,
-        [shop.id, since, until],
-      ),
-      pg.query<{ name: string; code: string; reward: string; redeemed_ms: number }>(
-        `select coalesce(c.content->>'memberName', 'Member') as name,
-                coalesce(c.member_code, '') as code,
-                r.reward,
-                r.redeemed_ms
-           from redemptions r
-           join cards c on c.serial = r.card_serial
-          where r.shop_id = $1 and r.redeemed_ms >= $2
-          order by r.redeemed_ms desc
-          limit 5`,
-        [shop.id, since],
-      ),
-      pg.query<{ created_ms: number }>(
-        "select created_ms from stamps where shop_id = $1 and voided_ms is null and created_ms >= $2 and created_ms < $3",
-        [shop.id, since, until],
-      ),
-      pg.query<{
-        joined: number;
-        second_visit: number;
-        regular: number;
-        rewarded_cards: number;
-      }>(
-        `select count(*)::int as joined,
-                count(*) filter (where visits >= 2)::int as second_visit,
-                count(*) filter (where visits >= 4)::int as regular,
-                (select count(distinct card_serial)::int from redemptions where shop_id = $1) as rewarded_cards
-           from cards
-          where shop_id = $1`,
-        [shop.id],
-      ),
-      pg.query<{ n: number }>(
-        `select count(*)::int as n from cards
-          where shop_id = $1
-            and (content->>'stamps')::int < (content->>'stampsNeeded')::int
-            and ((content->>'stampsNeeded')::int - (content->>'stamps')::int) <= 2`,
-        [shop.id],
-      ),
-      pg.query<{ n: number }>(
-        `select count(*)::int as n from cards
-          where shop_id = $1
-            and coalesce(nullif(last_stamp_ms, 0), created_ms, updated_ms) < $2`,
-        [shop.id, now - 30 * 86_400_000],
-      ),
-      pg.query<{ id: string; name: string; visits: number }>(
-        `select l.id,
-                l.name,
-                count(s.id)::int as visits
-           from locations l
-           left join stamps s
-             on s.location_id = l.id
-            and s.shop_id = $1
-            and s.voided_ms is null
-            and s.created_ms >= $2
-            and s.created_ms < $3
-          where l.shop_id = $1
-          group by l.id, l.name, l.created_ms
-          order by l.created_ms asc`,
-        [shop.id, since, until],
-      ),
-    ]);
+  const lapsedCutoff = now - 30 * 86_400_000;
+
+  // Batch 1 (5 queries, matching the 5-connection pool limit).
+  const [cardSummary, stampSummary, rewards, activeCards, returningCustomers] = await Promise.all([
+    pg.query<{
+      new_cards: number;
+      total_cards: number;
+      second_visit: number;
+      regular: number;
+      near_count: number;
+      lapsed_count: number;
+    }>(
+      `select count(*) filter (where coalesce(created_ms, updated_ms) >= $2 and coalesce(created_ms, updated_ms) < $3)::int as new_cards,
+              count(*)::int as total_cards,
+              count(*) filter (where visits >= 2)::int as second_visit,
+              count(*) filter (where visits >= 4)::int as regular,
+              count(*) filter (
+                where coalesce(card_type, 'stamps') in ('stamps', 'spin')
+                  and (content->>'stampsNeeded')::int > 0
+                  and (content->>'stamps')::int >= 0
+                  and (content->>'stamps')::int < (content->>'stampsNeeded')::int
+                  and ((content->>'stampsNeeded')::int - (content->>'stamps')::int) <= 2
+              )::int as near_count,
+              count(*) filter (
+                where coalesce(nullif(last_stamp_ms, 0), created_ms, updated_ms) < $4
+              )::int as lapsed_count
+         from cards
+        where shop_id = $1`,
+      [shop.id, since, until, lapsedCutoff],
+    ),
+    pg.query<{ visits: number }>(
+      "select count(*)::int as visits from stamps where shop_id = $1 and voided_ms is null and created_ms >= $2 and created_ms < $3",
+      [shop.id, since, until],
+    ),
+    pg.query<{ n: number }>(
+      "select count(*)::int as n from redemptions where shop_id = $1 and redeemed_ms >= $2 and redeemed_ms < $3",
+      [shop.id, since, until],
+    ),
+    pg.query<{ n: number }>(
+      `select count(distinct card_serial)::int as n from stamps
+        where shop_id = $1 and voided_ms is null and created_ms >= $2 and created_ms < $3`,
+      [shop.id, since, until],
+    ),
+    pg.query<{ n: number }>(
+      `select count(*)::int as n from (
+         select card_serial, created_ms,
+                row_number() over (partition by card_serial order by created_ms asc) as step
+           from stamps
+          where shop_id = $1 and voided_ms is null and created_ms < $2
+       ) t
+       where t.step = 4 and t.created_ms >= $3`,
+      [shop.id, until, since],
+    ),
+  ]);
+
+  // Batch 2 (5 queries, plus 1 lightweight distinct count).
+  const [sourceRows, joinRows, rewardRows, visitRows, branchRows, rewardedCardsRow] = await Promise.all([
+    pg.query<{ source: string; n: number }>(
+      `select coalesce(join_source, 'direct') as source, count(*)::int as n
+         from cards
+        where shop_id = $1 and coalesce(created_ms, updated_ms) >= $2 and coalesce(created_ms, updated_ms) < $3
+        group by 1`,
+      [shop.id, since, until],
+    ),
+    pg.query<{ name: string; code: string; source: string; created_ms: number }>(
+      `select coalesce(content->>'memberName', 'Member') as name,
+              coalesce(member_code, '') as code,
+              coalesce(join_source, 'direct') as source,
+              coalesce(created_ms, updated_ms) as created_ms
+         from cards
+        where shop_id = $1 and coalesce(created_ms, updated_ms) >= $2 and coalesce(created_ms, updated_ms) < $3
+        order by coalesce(created_ms, updated_ms) desc
+        limit 5`,
+      [shop.id, since, until],
+    ),
+    pg.query<{ name: string; code: string; reward: string; redeemed_ms: number }>(
+      `select coalesce(c.content->>'memberName', 'Member') as name,
+              coalesce(c.member_code, '') as code,
+              r.reward,
+              r.redeemed_ms
+         from redemptions r
+         join cards c on c.serial = r.card_serial
+        where r.shop_id = $1 and r.redeemed_ms >= $2
+        order by r.redeemed_ms desc
+        limit 5`,
+      [shop.id, since],
+    ),
+    pg.query<{ created_ms: number }>(
+      "select created_ms from stamps where shop_id = $1 and voided_ms is null and created_ms >= $2 and created_ms < $3",
+      [shop.id, since, until],
+    ),
+    pg.query<{ id: string; name: string; visits: number }>(
+      `select l.id,
+              l.name,
+              count(s.id)::int as visits
+         from locations l
+         left join stamps s
+           on s.location_id = l.id
+          and s.shop_id = $1
+          and s.voided_ms is null
+          and s.created_ms >= $2
+          and s.created_ms < $3
+        where l.shop_id = $1
+        group by l.id, l.name, l.created_ms
+        order by l.created_ms asc`,
+      [shop.id, since, until],
+    ),
+    pg.query<{ n: number }>(
+      "select count(distinct card_serial)::int as n from redemptions where shop_id = $1",
+      [shop.id],
+    ),
+  ]);
+
+  const summary = cardSummary.rows[0];
+  const newCards = { rows: [{ n: summary?.new_cards ?? 0 }] };
+  const totalCards = { rows: [{ n: summary?.total_cards ?? 0 }] };
+  const visits = { rows: [{ n: stampSummary.rows[0]?.visits ?? 0 }] };
+  const funnelRow = {
+    rows: [
+      {
+        joined: summary?.total_cards ?? 0,
+        second_visit: summary?.second_visit ?? 0,
+        regular: summary?.regular ?? 0,
+        rewarded_cards: rewardedCardsRow.rows[0]?.n ?? 0,
+      },
+    ],
+  };
+  const nearCountRow = { rows: [{ n: summary?.near_count ?? 0 }] };
+  const lapsedCountRow = { rows: [{ n: summary?.lapsed_count ?? 0 }] };
 
   const buckets: DayBar[] = Array.from({ length: days }, (_, index) => {
     const date = addDays(today, -(days - 1 - index));
