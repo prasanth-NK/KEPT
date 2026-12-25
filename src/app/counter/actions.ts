@@ -105,6 +105,7 @@ export async function counterAction(_previous: CounterState, formData: FormData)
       intent: intent as WalletIntent,
       amountText: text(formData, "amount"),
       baseUrl,
+      requestKey: text(formData, "requestKey") || undefined,
     });
   } else if (intent === "open") {
     state = await openWalletCard({

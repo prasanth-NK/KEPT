@@ -449,6 +449,19 @@ create index if not exists staff_shop_idx on staff (shop_id);
 create index if not exists sessions_expiry_idx on sessions (expires_ms);
 create index if not exists stamps_shop_idx on stamps (shop_id, created_ms desc);
 create unique index if not exists cards_shop_code_idx on cards (shop_id, member_code);
+
+-- Idempotency keys for charges, memberships, visit packs, and top-ups.
+create table if not exists wallet_requests (
+  request_key text primary key,
+  shop_id text not null references shops(id) on delete cascade,
+  card_serial text not null references cards(serial) on delete cascade,
+  intent text not null,
+  response jsonb,
+  created_ms double precision not null
+);
+
+create index if not exists wallet_requests_created_idx
+  on wallet_requests (created_ms);
 `;
 
 /** The pool or a transaction. Both can run a query. */

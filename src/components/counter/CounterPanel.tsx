@@ -203,6 +203,7 @@ export default function CounterPanel({
   const [soundOn, setSoundOn] = useState(true);
   const soundOnRef = useRef(true);
   const [locationId, setLocationId] = useState(locations.length === 1 ? locations[0].id : "");
+  const [walletRequestKey, setWalletRequestKey] = useState("");
 
   async function toggleDouble() {
     if (doubleBusy) return;
@@ -260,6 +261,14 @@ export default function CounterPanel({
       return next;
     });
   }
+
+  useEffect(() => {
+    const nextKey =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    setWalletRequestKey(nextKey);
+  }, [state.at, prepaidAmount]);
 
   // A result moves the phone view to the card. A failed lookup returns to the
   // keypad and focuses the field most likely to need a fix.
@@ -1131,6 +1140,7 @@ export default function CounterPanel({
                 {face.kind === "prepaid" ? (
                   <form action={action} className="rounded-[18px] border border-shopink/10 bg-bg/70 p-3.5">
                     <input type="hidden" name="serial" value={member.serial} />
+                    <input type="hidden" name="requestKey" value={walletRequestKey} />
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[9.5px] font-medium uppercase tracking-[0.18em] text-muted">
                         Amount in pounds (£)
@@ -1190,6 +1200,7 @@ export default function CounterPanel({
                 {face.kind === "membership" ? (
                   <form action={action} className="grid grid-cols-2 gap-2">
                     <input type="hidden" name="serial" value={member.serial} />
+                    <input type="hidden" name="requestKey" value={walletRequestKey} />
                     <button
                       type="submit"
                       name="intent"
@@ -1214,6 +1225,7 @@ export default function CounterPanel({
                 {face.kind === "pack" ? (
                   <form action={action} className="grid grid-cols-2 gap-2">
                     <input type="hidden" name="serial" value={member.serial} />
+                    <input type="hidden" name="requestKey" value={walletRequestKey} />
                     <button
                       type="submit"
                       name="intent"

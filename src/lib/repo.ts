@@ -512,8 +512,9 @@ export async function topUpCard(
   amountCents: number,
   bonusCents: number,
   now: number,
+  exec?: Queryable,
 ): Promise<CardRow | null> {
-  const pg = await db();
+  const pg = exec ?? (await db());
   const added = Math.max(0, Math.round(amountCents)) + Math.max(0, Math.round(bonusCents));
   const res = await pg.query<CardRow>(
     `update cards
@@ -617,7 +618,7 @@ export async function useMembershipVisit(
             ) || jsonb_build_object('note', 'One visit used. ' || ((content->>'visitsLeft')::int - 1) || ' left.'),
             version = version + 1,
             visits = visits + 1,
-            last_step = $2,
+            last_step = case when $2::int > 0 then $2 else last_step end,
             last_stamp_ms = $3,
             updated_ms = $3
       where serial = $1
@@ -682,7 +683,7 @@ export async function usePackVisit(
             ) || jsonb_build_object('note', 'One visit used. ' || ((content->>'visitsLeft')::int - 1) || ' left.'),
             version = version + 1,
             visits = visits + 1,
-            last_step = $2,
+            last_step = case when $2::int > 0 then $2 else last_step end,
             last_stamp_ms = $3,
             updated_ms = $3
       where serial = $1
