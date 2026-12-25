@@ -8,6 +8,7 @@ import Studio from "@/components/Studio";
 import { supportEmail } from "@/lib/brand";
 import { FREE_VISITS, PRICE_TEXT } from "@/lib/billing/plans";
 import { renderPass } from "@/lib/pass/service";
+import type { CardState } from "@/lib/pass/types";
 import { baseUrlFrom } from "@/lib/request";
 import { ensureSeed } from "@/lib/seed";
 import { googleConfigured } from "@/lib/wallet/google";
@@ -54,10 +55,25 @@ const faqs = [
 export default async function Page() {
   const email = supportEmail();
   const baseUrl = baseUrlFrom(await headers());
-  const { card } = await ensureSeed();
+  const seeded = await ensureSeed();
   const googleReady = googleConfigured();
 
-  await renderPass(card.serial, baseUrl);
+  const card = seeded?.card;
+  if (card) {
+    await renderPass(card.serial, baseUrl);
+  }
+  const studioCard: CardState = card?.content ?? {
+    shopName: "Marlow Coffee",
+    shopSlug: "marlow-coffee",
+    reward: "A free flat white",
+    stamps: 3,
+    stampsNeeded: 8,
+    memberName: "Ana R.",
+    memberCode: "K4M8TA",
+    colors: { background: "#3B2A20", foreground: "#FBF6EC", accent: "#8BE75C" },
+    note: "3 of 8 stamps collected.",
+    kind: "stamps",
+  };
 
   return (
     <div className="min-h-screen overflow-x-clip bg-wall text-shopink">
@@ -142,13 +158,13 @@ export default async function Page() {
                     </span>
                     <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-bottledeep">
                       <span className="h-1.5 w-1.5 rounded-full bg-lime" />
-                      {card.content.shopName}
+                      {studioCard.shopName}
                     </span>
                   </div>
 
                   <Studio
-                    serial={card.serial}
-                    card={card.content}
+                    serial={card?.serial ?? ""}
+                    card={studioCard}
                     googleReady={googleReady}
                   />
                 </div>
