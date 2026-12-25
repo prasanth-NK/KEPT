@@ -1,57 +1,70 @@
 import { db } from "@/lib/db";
 import { cleanupDesignRequests } from "@/lib/design-request";
+import { runDueWebhookJobs } from "@/lib/webhooks";
+import { runAutomations, type AutomationResult } from "./automation";
 import { runDueCampaigns } from "./campaigns";
-import { runAutomations } from "./automation";
 import { setWorkerWake } from "./wake";
 
 const state = globalThis as unknown as {
-  __keptMessageRunner?: boolean;
   __keptMessageBusy?: boolean;
   __keptWakeQueued?: boolean;
   __keptWakePending?: boolean;
   __keptDesignCleanupMs?: number;
 };
 
+export type ScheduledJobSummary = {
+  campaigns: number;
+  automations: AutomationResult;
+  webhooks: { sent: number; retried: number; failed: number };
+};
+
 /**
- * Start a check soon, without waiting for the one-minute timer. A send now
- * returns to the shop at once and this runs after the response.
+ * Wake the local worker in dev/test only. Production uses the external
+ * scheduler calling the protected cron route instead of in-process timers.
  */
 export function wakeMessageWorker() {
+  if (process.env.NODE_ENV === "production") return;
   if (state.__keptWakeQueued) return;
   state.__keptWakeQueued = true;
   const timer = setTimeout(() => {
     state.__keptWakeQueued = false;
-    void tick();
+    void runScheduledJobs(Date.now(), { respectQuietHours: true });
   }, 10);
   timer.unref?.();
 }
 
-async function tick() {
+/** Run one claimed pass of campaigns, automations, webhook jobs and cleanup. */
+export async function runScheduledJobs(
+  now = Date.now(),
+  options: { respectQuietHours?: boolean } = {},
+): Promise<ScheduledJobSummary> {
   if (state.__keptMessageBusy) {
     state.__keptWakePending = true;
-    return;
+    return {
+      campaigns: 0,
+      automations: { birthdays: 0, winbacks: 0, secondVisits: 0, skipped: 0 },
+      webhooks: { sent: 0, retried: 0, failed: 0 },
+    };
   }
   state.__keptMessageBusy = true;
   try {
     const pg = await db();
 
-    // A crashed send must not stay stuck. The worker keeps this fresh every
-    // few cards, so three minutes without a beat means it is gone.
+    // Recover abandoned in-flight campaign claims if an earlier worker stopped.
     await pg.query(
       `update campaigns
           set status = 'scheduled', sending_ms = null, next_try_ms = null
         where status = 'sending'
           and (sending_ms is null or sending_ms < $1)`,
-      [Date.now() - 3 * 60_000],
+      [now - 3 * 60_000],
     );
 
-    // Promotions go first, so a queued send starts as soon as this worker is
-    // free. The design inbox is private data, so its 90-day promise holds even
-    // when no operator opens the page.
-    await runDueCampaigns();
-    await runAutomations();
+    const campaigns = await runDueCampaigns(now);
+    const automations = await runAutomations(now, undefined, {
+      respectQuietHours: options.respectQuietHours ?? true,
+    });
+    const webhooks = await runDueWebhookJobs(now);
 
-    const now = Date.now();
     if (!state.__keptDesignCleanupMs || now - state.__keptDesignCleanupMs > 86_400_000) {
       state.__keptDesignCleanupMs = now;
       const removed = await cleanupDesignRequests(now);
@@ -62,8 +75,15 @@ async function tick() {
         [now, now - 7 * 86_400_000],
       );
     }
+
+    return { campaigns, automations, webhooks };
   } catch (error) {
-    console.error("message runner:", error);
+    console.error("scheduled runner:", error);
+    return {
+      campaigns: 0,
+      automations: { birthdays: 0, winbacks: 0, secondVisits: 0, skipped: 0 },
+      webhooks: { sent: 0, retried: 0, failed: 0 },
+    };
   } finally {
     state.__keptMessageBusy = false;
     if (state.__keptWakePending) {
@@ -73,16 +93,12 @@ async function tick() {
   }
 }
 
-/** One timer per server process. The seed calls it. */
+/**
+ * Legacy startup hook kept as a safe no-op: background timers are replaced by
+ * the protected scheduled cron endpoint.
+ */
 export function startMessageRunner() {
-  if (state.__keptMessageRunner) return;
-  state.__keptMessageRunner = true;
-
-  const first = setTimeout(() => void tick(), 5000);
-  first.unref?.();
-  const interval = setInterval(() => void tick(), 60_000);
-  interval.unref?.();
+  // Intentionally no in-process interval timer.
 }
 
-// The sender can reach the worker even before the seed has started the timer.
 setWorkerWake(wakeMessageWorker);

@@ -269,7 +269,7 @@ export async function joinShop(input: {
     }
   }
 
-  emitShopWebhook(input.shop, "member.joined", {
+  await emitShopWebhook(input.shop, "member.joined", {
     serial: card.serial,
     memberCode: card.member_code ?? card.content.memberCode,
     memberName: card.content.memberName,

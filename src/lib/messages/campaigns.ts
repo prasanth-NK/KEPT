@@ -5,6 +5,7 @@ import { logEvent } from "@/lib/repo";
 import { getShop, type Shop } from "@/lib/shops";
 import { recipients, type Audience } from "./audience";
 import { deliverMessage } from "./deliver";
+import { nextAllowedTime } from "./quiet";
 import { wakeWorker } from "./wake";
 
 export type CampaignStatus = "scheduled" | "sending" | "sent";
@@ -140,10 +141,6 @@ export async function createCampaign(input: {
   const campaign = await getCampaign(id);
   if (!campaign) throw new Error("Could not save the message.");
 
-  // The seed starts the timer on the first page. A direct API send can arrive
-  // first, so make sure the worker exists before the wake.
-  const { startMessageRunner } = await import("./runner");
-  startMessageRunner();
   wakeWorker();
   return campaign;
 }
@@ -378,11 +375,12 @@ export async function runCampaign(id: string): Promise<void> {
       [id],
     );
     if (n(open.rows[0]?.n) > 0) {
+      const retryAt = nextAllowedTime(Date.now() + RETRY_FIRST_MS, shop.quiet_start, shop.quiet_end, shop.timezone);
       await pg.query(
         `update campaigns
             set status = 'scheduled', sending_ms = null, next_try_ms = $2
           where id = $1 and status = 'sending'`,
-        [id, Date.now() + RETRY_FIRST_MS],
+        [id, retryAt],
       );
       return;
     }
@@ -397,11 +395,12 @@ export async function runCampaign(id: string): Promise<void> {
 
     if (retryAttempts > 0) {
       const delay = retryAttempts > 1 ? RETRY_LATER_MS : RETRY_FIRST_MS;
+      const retryAt = nextAllowedTime(Date.now() + delay, shop.quiet_start, shop.quiet_end, shop.timezone);
       await pg.query(
         `update campaigns
             set status = 'scheduled', sending_ms = null, next_try_ms = $2
           where id = $1 and status = 'sending'`,
-        [id, Date.now() + delay],
+        [id, retryAt],
       );
       return;
     }

@@ -99,5 +99,11 @@ export async function deliverBonus(input: {
   baseUrl: string;
   now: number;
 }): Promise<DeliveryResult> {
-  return sendCardUpdate({ ...input, bonus: 1, cap: "marketing" });
+  const used = await weeklyMessageCount(input.serial, input.now);
+  if (used >= input.shop.messages_per_week) {
+    // Still grant the birthday stamp silently so a busy promotion week never costs the birthday gift.
+    await addBonusStamps(input.serial, 1, input.text, input.now);
+    return "capped";
+  }
+  return sendCardUpdate({ ...input, bonus: 1, cap: "none" });
 }

@@ -307,9 +307,27 @@ export async function setCardMessage(serial: string, text: string, now: number):
   return res.rows[0];
 }
 
+export async function claimWinback(serial: string, now: number, cutoffMs: number): Promise<boolean> {
+  const pg = await db();
+  const res = await pg.query<{ serial: string }>(
+    "update cards set last_winback_ms = $2 where serial = $1 and last_winback_ms < $3 returning serial",
+    [serial, now, cutoffMs],
+  );
+  return Boolean(res.rows[0]);
+}
+
 export async function markWinback(serial: string, now: number) {
   const pg = await db();
   await pg.query("update cards set last_winback_ms = $2 where serial = $1", [serial, now]);
+}
+
+export async function claimSecondVisitBooster(serial: string, now: number): Promise<boolean> {
+  const pg = await db();
+  const res = await pg.query<{ serial: string }>(
+    "update cards set last_second_visit_ms = $2 where serial = $1 and last_second_visit_ms = 0 returning serial",
+    [serial, now],
+  );
+  return Boolean(res.rows[0]);
 }
 
 export async function markSecondVisitBooster(serial: string, now: number) {
@@ -322,6 +340,15 @@ export async function markScratchReveal(serial: string, now: number): Promise<bo
   const res = await pg.query<{ serial: string }>(
     "update cards set scratch_revealed_ms = $2 where serial = $1 and scratch_revealed_ms = 0 returning serial",
     [serial, now],
+  );
+  return Boolean(res.rows[0]);
+}
+
+export async function claimBirthdayYear(serial: string, year: number): Promise<boolean> {
+  const pg = await db();
+  const res = await pg.query<{ serial: string }>(
+    "update cards set birthday_year = $2 where serial = $1 and coalesce(birthday_year, 0) <> $2 returning serial",
+    [serial, year],
   );
   return Boolean(res.rows[0]);
 }
