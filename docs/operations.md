@@ -2,36 +2,17 @@
 
 ## Backups
 
-The database and the pass certificates live on the Fly volume at `/data`.
-There are two independent copies:
+Kept runs on **AWS Amplify Gen 3 Managed PostgreSQL**. Follow the dedicated
+[Amplify Postgres Backup & Restore Guide](postgres-backup-restore.md) for
+taking logical backups (`aws amplifygen3 db dump`), running restore drills, and
+performing emergency restores. Never archive a live Postgres data directory with
+`tar` while the database is running. (The older `scripts/backup-volume.sh` and
+`scripts/restore-volume.sh` Fly volume scripts are retired.)
 
-1. **Daily file copy.** `scripts/backup-volume.sh` packs `/data/pg` and
-   `/data/certs`, downloads the archive, checks `pg/PG_VERSION`, writes a
-   `.sha256` and removes files older than 30 days. Run it from a computer with
-   `flyctl auth login`:
-
-   ```cron
-   10 3 * * * cd /path/to/kept && PATH="$HOME/.fly/bin:$PATH" ./scripts/backup-volume.sh >> backups/backup.log 2>&1
-   ```
-
-   Copy `backups/` to a second disk or a cloud drive once a week. A copy on the
-   same machine is not a backup.
-
-2. **Fly volume snapshots.** Fly takes one snapshot a day and keeps five by
-   default. Raise the retention to 30 days:
-
-   ```bash
-   fly volumes update <volume-id> --snapshot-retention 30
-   ```
-
-Restore with `scripts/restore-volume.sh`. It makes a safety copy, unpacks into
-`/data/restore.new`, swaps the folders and checks `/api/health` before the old
-data is removed. Test a restore into a new app at least once a quarter; an
-untested backup is only a hope.
-
-The archive holds customer names and emails. `backups/` is ignored by git. Keep
-the pass certificates and other secrets in a password manager, not only on the
-volume.
+Key habits:
+- Keep backups encrypted off-laptop and include SHA-256 checksums.
+- Store Amplify secrets (`CRON_SECRET`, billing, Apple/Google Wallet keys, Resend) separately in a password manager.
+- Periodically verify a restore drill (`node scripts/check-backup-restore.mjs` offline, plus `psql` against `aws amplifygen3 local up`).
 
 ## Error tracking
 
@@ -41,38 +22,38 @@ handler and server action error, and `src/lib/report-error.ts` posts a short
 message with the path, route and stack.
 
 - Make a private `#kept-errors` channel.
-- Add the webhook URL as a Fly secret, then redeploy.
+- Add the webhook URL as an Amplify secret (`aws amplifygen3 var set ERROR_WEBHOOK_URL <url> --secret --env production --profile kept --region us-east-2`), then redeploy.
 - Trigger one controlled error after setup and confirm the message arrives.
 - A webhook failure never changes the response: the error still goes to the
   normal server log.
 
-Without a webhook, errors are only in `flyctl logs`. That is not an alert.
+Without a webhook, errors are only in Amplify server logs (`aws amplifygen3 logs --env production`). That is not an alert.
 
 ## Uptime
 
 `/api/health` checks the database and the pass signer. The check script also
-loads the home page and the demo join page:
+loads the home page and a customer join page:
 
 ```bash
-UPTIME_URL=https://again-loyalty.fly.dev npm run check:uptime
+UPTIME_URL=https://preview-cdjh--kept-sjonin.amplify.app npm run check:uptime
 ```
 
-Use a scheduler outside Fly, so a Fly outage can still send the alert:
+Use a scheduler outside AWS Amplify, so an infrastructure outage can still send the alert:
 
-- UptimeRobot, Better Stack or a small cron host can GET
+- UptimeRobot, Better Stack or a small external monitor can GET
   `https://your.site/api/health` every minute.
 - Alert to email and to the same chat channel as errors.
 - Treat a non-200 response, `ok: false`, or a timeout over 10 seconds as down.
-- Add a second check for `/join/marlow-coffee`, so a database-only failure is
-  caught even if the health route is cached or broken.
+- Add a second check for a public page or join route, so a database-only failure
+  is caught even if a route is cached.
 
 The repository has the check, not an account. Someone must create the monitor
 and confirm that a stopped app sends an alert.
 
 ## A short daily check
 
-1. `flyctl status -a again-loyalty` shows one healthy machine.
-2. `flyctl logs -a again-loyalty` has no repeating errors.
+1. `GET https://your.site/api/health` returns `200` and `"ok": true`.
+2. `aws amplifygen3 logs --env production --profile kept --region us-east-2` shows no repeating errors.
 3. The uptime dashboard is green for the last 24 hours.
-4. `backups/backup.log` ends with a completed copy and a matching `.sha256`.
+4. Latest logical backup (`backups/`) completed with a matching `.sha256` and off-site encrypted copy.
 5. The Resend domain still shows **Verified**.

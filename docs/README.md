@@ -6,7 +6,8 @@ Central notes for architecture, AWS Amplify Gen 3 deployment, database migration
 - [Project Structure & Modules](project-structure.md) — Directory layout across `src/app`, `src/components`, `src/lib`, `migrations`, `scripts`, and `docs`.
 - [AWS Amplify Gen 3 & Postgres Deployment](amplify-deployment.md) — Branch strategy (`preview` vs `main`), managed PostgreSQL via `@aws-amplifygen3/db-js`, RLS lockdown, environment variables, and production checklist.
 - [Email From Your Own Domain](email.md) — `email_outbox`, Resend integration, and SPF/DKIM/DMARC verification.
-- [Operations & Backups](operations.md) — Operational backup/restore scripts and monitoring notes.
+- [Operations & Backups](operations.md) — Monitoring, error alerts, and operational links.
+- [Amplify Postgres Backup & Restore Guide](postgres-backup-restore.md) — Logical `pg_dump` backups, test-restore drills, and emergency recovery for Amplify Postgres.
 - [Product Roadmap](../ROADMAP.md) — Feature-by-feature build history.
 
 ## Feature Phase Notes

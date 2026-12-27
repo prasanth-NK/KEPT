@@ -58,6 +58,12 @@ export default function Studio({ serial, card: initialCard, googleReady }: Props
     const previous = card;
     setCard({ ...card, stamps: kind === "stamp" ? Math.min(earned + 1, total) : 3 });
 
+    if (!serial) {
+      setNote(kind === "reset" ? "Demo card reset." : "Stamp added.");
+      setBusy(null);
+      return;
+    }
+
     try {
       const response = await fetch(`/api/demo/${kind}`, { method: "POST" });
       if (response.status === 404) {

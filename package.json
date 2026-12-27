@@ -27,9 +27,12 @@
     "check:flow": "node scripts/check-flow.mjs",
     "check:emails": "node scripts/check-emails.mjs",
     "check:marketing": "node scripts/check-marketing.mjs",
+    "check:settings-save": "node scripts/check-settings-save.mjs",
+    "check:counter-rules": "node scripts/check-counter-rules.mjs",
     "check:uptime": "node scripts/check-uptime.mjs",
     "check:email-dns": "node scripts/check-email-dns.mjs",
     "check:timezone": "node scripts/check-timezone.mjs",
+    "check:marketing-choice": "node scripts/check-marketing-choice.mjs",
     "check": "npm run typecheck && npm run build",
     "check:schema": "node scripts/check-schema.mjs",
     "check:all": "node scripts/ci.mjs"
@@ -37,6 +40,8 @@
   "dependencies": {
     "@aws-amplifygen3/db-js": "^1.0.0",
     "@electric-sql/pglite": "^0.2.0",
+    "@zxing/browser": "0.2.1",
+    "@zxing/library": "0.23.0",
     "jose": "^5.9.6",
     "jszip": "^3.10.1",
     "next": "^15.5.31",
