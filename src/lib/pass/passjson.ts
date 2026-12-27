@@ -3,12 +3,48 @@ import { formatDay } from "@/lib/cards/wallet";
 import { toRgb } from "@/lib/colors";
 import { cardLocations, type CardState } from "./types";
 
+/**
+ * Neutral placeholder shown on the back of every pass when the shop has not
+ * sent a message. Keeping the field always present with neutral text and no
+ * changeMessage ensures existing passes do not alert when it first appears,
+ * and clearing a message never alerts.
+ */
+export const NEUTRAL_BACK_MESSAGE = "No messages yet.";
+
+type AlertPlan = {
+  primaryChangeMessage?: string;
+  backMessageField: {
+    key: "back-message";
+    label: "From the shop";
+    value: string;
+    changeMessage?: string;
+  };
+};
+
+function alertPlanFor(card: CardState, silent: boolean): AlertPlan {
+  const rawMessage = card.message?.trim() ?? "";
+  const hasRealMessage = rawMessage.length > 0 && rawMessage !== NEUTRAL_BACK_MESSAGE;
+  const backMessageValue = hasRealMessage ? rawMessage : NEUTRAL_BACK_MESSAGE;
+  const messageIsActiveUpdate =
+    !silent && hasRealMessage && (card.note?.trim() ?? "") === rawMessage;
+
+  return {
+    primaryChangeMessage: !silent && !messageIsActiveUpdate ? `${card.note} · %@` : undefined,
+    backMessageField: {
+      key: "back-message",
+      label: "From the shop",
+      value: backMessageValue,
+      ...(messageIsActiveUpdate ? { changeMessage: "%@" } : {}),
+    },
+  };
+}
+
 /** The end of the help line on the back of a pass. */
 function helpTarget(supportEmail: string | null) {
   return supportEmail ? `Write to ${supportEmail}.` : "Ask the shop for help.";
 }
 
-function walletStoreCard(card: CardState, face: CardFace, supportEmail: string | null) {
+function walletStoreCard(card: CardState, face: CardFace, supportEmail: string | null, alerts: AlertPlan) {
   const prepaid = face.kind === "prepaid";
   const levels = face.kind === "levels";
   const membership = face.kind === "membership";
@@ -21,7 +57,7 @@ function walletStoreCard(card: CardState, face: CardFace, supportEmail: string |
         key: "value",
         label: prepaid ? "BALANCE" : levels ? "YOUR LEVEL" : "VISITS LEFT",
         value: levels || prepaid ? face.value : value,
-        changeMessage: `${card.note} · %@`,
+        ...(alerts.primaryChangeMessage ? { changeMessage: alerts.primaryChangeMessage } : {}),
       },
     ],
     secondaryFields: [
@@ -54,7 +90,7 @@ function walletStoreCard(card: CardState, face: CardFace, supportEmail: string |
                 : "This card holds a pack of visits. Show it at the counter and the staff marks one visit.",
       },
       { key: "back-state", label: "This card", value: prepaid ? face.toGo : `${face.value} of ${face.total}. ${face.toGo}.` },
-      ...(card.message ? [{ key: "back-message", label: "From the shop", value: card.message }] : []),
+      alerts.backMessageField,
       { key: "back-shop", label: "Shop", value: card.shopName },
       { key: "back-help", label: "Help", value: `Something wrong with this card? ${helpTarget(supportEmail)}` },
       { key: "back-delete", label: "Leave this card", value: "You can delete this card at any time. Tap the card menu in Wallet, then Delete." },
@@ -62,12 +98,17 @@ function walletStoreCard(card: CardState, face: CardFace, supportEmail: string |
   };
 }
 
-function spinStoreCard(card: CardState, face: CardFace, supportEmail: string | null) {
+function spinStoreCard(card: CardState, face: CardFace, supportEmail: string | null, alerts: AlertPlan) {
   const prizes = (card.spinPrizes ?? []).map((prize) => prize.label).join(", ");
   return {
     headerFields: [{ key: "toGo", label: "TO GO", value: face.prize ? "Prize won" : face.ready ? "Spin ready" : `${face.total - face.earned} to go` }],
     primaryFields: [
-      { key: "stamps", label: "STAMPS", value: `${face.earned} of ${face.total}`, changeMessage: `${card.note} · %@` },
+      {
+        key: "stamps",
+        label: "STAMPS",
+        value: `${face.earned} of ${face.total}`,
+        ...(alerts.primaryChangeMessage ? { changeMessage: alerts.primaryChangeMessage } : {}),
+      },
     ],
     secondaryFields: [
       { key: "prize", label: face.prize ? "PRIZE" : "PRIZES", value: face.prize ?? prizes },
@@ -81,7 +122,7 @@ function spinStoreCard(card: CardState, face: CardFace, supportEmail: string | n
       { key: "back-how", label: "How it works", value: "Show this card at the counter for a stamp. A full card spins the wheel once." },
       { key: "back-prizes", label: "Prizes", value: prizes },
       ...(face.prize ? [{ key: "back-prize", label: "Your prize", value: face.prize }] : []),
-      ...(card.message ? [{ key: "back-message", label: "From the shop", value: card.message }] : []),
+      alerts.backMessageField,
       { key: "back-shop", label: "Shop", value: card.shopName },
       { key: "back-help", label: "Help", value: `Something wrong with this card? ${helpTarget(supportEmail)}` },
       { key: "back-delete", label: "Leave this card", value: "You can delete this card at any time. Tap the card menu in Wallet, then Delete." },
@@ -100,10 +141,14 @@ export type PassJsonInput = {
   supportEmail: string | null;
   /** Public page with the 20-second counter code. */
   codeUrl?: string;
+  /** When true, omit changeMessage from every field so the phone updates silently. */
+  silent?: boolean;
 };
 
 export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
   const { card } = input;
+  const silent = Boolean(input.silent);
+  const alerts = alertPlanFor(card, silent);
   const face = faceForState(card);
   const total = face.total;
   const remaining = total - face.earned;
@@ -158,7 +203,7 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
               key: "coupon",
               label: "OFFER",
               value: couponStatus,
-              changeMessage: `${card.note} · %@`,
+              ...(alerts.primaryChangeMessage ? { changeMessage: alerts.primaryChangeMessage } : {}),
             },
           ]
         : points
@@ -167,7 +212,7 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
                 key: "stamps",
                 label: "POINTS",
                 value: `${face.earned} of ${total}`,
-                changeMessage: `${card.note} · %@`,
+                ...(alerts.primaryChangeMessage ? { changeMessage: alerts.primaryChangeMessage } : {}),
               },
             ]
           : [
@@ -175,7 +220,7 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
                 key: "stamps",
                 label: "STAMPS",
                 value: `${face.earned} of ${total}`,
-                changeMessage: `${card.note} · %@`,
+                ...(alerts.primaryChangeMessage ? { changeMessage: alerts.primaryChangeMessage } : {}),
               },
             ],
       secondaryFields: coupon
@@ -194,15 +239,10 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
               value: card.reward,
             },
           ],
-      auxiliaryFields: coupon
-        ? [
-            { key: "member", label: "MEMBER", value: card.memberName },
-            { key: "code", label: "CODE", value: card.memberCode },
-          ]
-        : [
-            { key: "member", label: "MEMBER", value: card.memberName },
-            { key: "code", label: "CODE", value: card.memberCode },
-          ],
+      auxiliaryFields: [
+        { key: "member", label: "MEMBER", value: card.memberName },
+        { key: "code", label: "CODE", value: card.memberCode },
+      ],
       backFields: coupon
         ? [
             {
@@ -230,15 +270,7 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
                   },
                 ]
               : []),
-            ...(card.message
-              ? [
-                  {
-                    key: "back-message",
-                    label: "From the shop",
-                    value: card.message,
-                  },
-                ]
-              : []),
+            alerts.backMessageField,
             {
               key: "back-shop",
               label: "Shop",
@@ -276,15 +308,7 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
                 label: "This visit",
                 value: face.ready ? "Your reward is ready. Show this card at the counter." : `${remaining} more points to go.`,
               },
-              ...(card.message
-                ? [
-                    {
-                      key: "back-message",
-                      label: "From the shop",
-                      value: card.message,
-                    },
-                  ]
-                : []),
+              alerts.backMessageField,
               {
                 key: "back-shop",
                 label: "Shop",
@@ -311,50 +335,42 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
               },
             ]
           : [
-            {
-              key: "back-how",
-              label: "How it works",
-              value: `Show this card at the counter. One stamp for each visit. ${total} stamps get you ${card.reward.toLowerCase()}.`,
-            },
-            {
-              key: "back-ready",
-              label: "This visit",
-              value: face.ready ? "Your reward is ready. Show this card at the counter." : `${remaining} more ${remaining === 1 ? "visit" : "visits"} to go.`,
-            },
-            ...(card.message
-              ? [
-                  {
-                    key: "back-message",
-                    label: "From the shop",
-                    value: card.message,
-                  },
-                ]
-              : []),
-            {
-              key: "back-shop",
-              label: "Shop",
-              value: card.shopName,
-            },
-            {
-              key: "back-help",
-              label: "Help",
-              value: `Something wrong with this card? ${helpTarget(input.supportEmail)}`,
-            },
-            ...(input.codeUrl
-              ? [
-                  {
-                    key: "back-code",
-                    label: "Your live code",
-                    value: `Open this page at the counter. The number changes every 20 seconds. ${input.codeUrl}`,
-                  },
-                ]
-              : []),
-            {
-              key: "back-delete",
-              label: "Leave this card",
-              value: "You can delete this card at any time. Tap the card menu in Wallet, then Delete.",
-            },
-          ],
+              {
+                key: "back-how",
+                label: "How it works",
+                value: `Show this card at the counter. One stamp for each visit. ${total} stamps get you ${card.reward.toLowerCase()}.`,
+              },
+              {
+                key: "back-ready",
+                label: "This visit",
+                value: face.ready ? "Your reward is ready. Show this card at the counter." : `${remaining} more ${remaining === 1 ? "visit" : "visits"} to go.`,
+              },
+              alerts.backMessageField,
+              {
+                key: "back-shop",
+                label: "Shop",
+                value: card.shopName,
+              },
+              {
+                key: "back-help",
+                label: "Help",
+                value: `Something wrong with this card? ${helpTarget(input.supportEmail)}`,
+              },
+              ...(input.codeUrl
+                ? [
+                    {
+                      key: "back-code",
+                      label: "Your live code",
+                      value: `Open this page at the counter. The number changes every 20 seconds. ${input.codeUrl}`,
+                    },
+                  ]
+                : []),
+              {
+                key: "back-delete",
+                label: "Leave this card",
+                value: "You can delete this card at any time. Tap the card menu in Wallet, then Delete.",
+              },
+            ],
     },
     barcodes: [
       {
@@ -368,11 +384,11 @@ export function buildPassJson(input: PassJsonInput): Record<string, unknown> {
 
   if (face.kind === "spin") {
     pass.description = `${card.shopName} spin card`;
-    pass.storeCard = spinStoreCard(card, face, input.supportEmail);
+    pass.storeCard = spinStoreCard(card, face, input.supportEmail, alerts);
   }
   if (face.kind === "levels" || face.kind === "prepaid" || face.kind === "membership" || face.kind === "pack") {
     pass.description = `${card.shopName} ${face.label.toLowerCase()} card`;
-    pass.storeCard = walletStoreCard(card, face, input.supportEmail);
+    pass.storeCard = walletStoreCard(card, face, input.supportEmail, alerts);
   }
 
   const locations = cardLocations(card);

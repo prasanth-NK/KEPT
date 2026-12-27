@@ -13,12 +13,22 @@ const TEMPLATES = [
 
 export default function MessagesForm({
   timezone,
-  heading = "New message",
-  buttonLabel = "Send message",
+  shopName = "Your shop pass",
+  shopMark = "K",
+  brandBg = "#3B2A20",
+  brandFg = "#E8D3AE",
+  totalCards,
+  heading = "Send a promotion",
+  buttonLabel = "Send promotion",
   showAutomation = true,
   templates = false,
 }: {
   timezone: string;
+  shopName?: string;
+  shopMark?: string;
+  brandBg?: string;
+  brandFg?: string;
+  totalCards?: number;
   heading?: string;
   buttonLabel?: string;
   showAutomation?: boolean;
@@ -27,14 +37,20 @@ export default function MessagesForm({
   const [send, sendAction, sending] = useActionState(sendMessageAction, emptyFormState);
   const [run, runAction, running] = useActionState(runAutomationsAction, emptyFormState);
   const [text, setText] = useState("");
+  const previewText = text.trim() || "New winter blend is in. Drop by this week.";
 
   return (
-    <div className="mt-5 space-y-3">
-      <form action={sendAction} className="rounded-[24px] border border-shopink/12 bg-surface p-6 shadow-[0_14px_34px_-26px_rgba(20,20,16,0.18)]">
-        <div className="text-[10.5px] uppercase tracking-[0.2em] text-muted">{heading}</div>
+    <div className="space-y-4">
+      <form
+        action={sendAction}
+        className="rounded-[22px] border border-[var(--kept-border)] bg-[var(--kept-bg)] p-5 shadow-[var(--kept-shadow-sm)] sm:p-6"
+      >
+        <h2 className="m-0 text-[20px] font-extrabold tracking-[-0.02em] text-[var(--kept-ink)]">
+          {heading}
+        </h2>
 
-        <label className="mt-3 block">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Text</span>
+        <label className="mt-4 block">
+          <span className="kept-field-label">Message</span>
           <textarea
             name="text"
             required
@@ -42,20 +58,22 @@ export default function MessagesForm({
             rows={3}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder="New winter blend is in. Drop by this week."
-            className="mt-1.5 w-full resize-none rounded-xl border border-line bg-ink px-3.5 py-2.5 text-[14px] leading-relaxed text-paper outline-none focus:border-lime/60"
+            placeholder="Write your message"
+            className="kept-input min-h-[84px] resize-none py-2.5 leading-[22px]"
           />
-          <span className="mt-1 block text-right text-[10.5px] text-muted">{text.length}/140</span>
+          <span className="mt-1 block text-right text-[13px] tabular-nums text-[var(--kept-ink-muted)]">
+            {text.length}/140
+          </span>
         </label>
 
         {templates ? (
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-1 flex flex-wrap gap-2">
             {TEMPLATES.map((template) => (
               <button
                 key={template.label}
                 type="button"
                 onClick={() => setText(template.text)}
-                className="min-h-11 rounded-full border border-line px-3 py-1 text-[11px] text-muted transition hover:border-lime hover:text-shopink"
+                className="min-h-[40px] cursor-pointer rounded-full border border-[var(--kept-border)] bg-[var(--kept-surface)] px-3.5 text-[13px] font-semibold text-[var(--kept-ink-muted)] transition hover:border-[var(--kept-ink)] hover:text-[var(--kept-ink)]"
               >
                 {template.label}
               </button>
@@ -63,14 +81,10 @@ export default function MessagesForm({
           </div>
         ) : null}
 
-        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-muted">Who gets it</span>
-            <select
-              name="audience"
-              defaultValue="everyone"
-              className="mt-1.5 w-full rounded-xl border border-line bg-ink px-3 py-2.5 text-[13.5px] text-paper outline-none focus:border-lime/60"
-            >
+            <span className="kept-field-label">Who gets it</span>
+            <select name="audience" defaultValue="everyone" className="kept-input">
               {AUDIENCES.map((audience) => (
                 <option key={audience.value} value={audience.value}>
                   {audience.label} · {audience.hint}
@@ -80,12 +94,8 @@ export default function MessagesForm({
           </label>
 
           <label className="block">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-muted">When</span>
-            <select
-              name="timing"
-              defaultValue="now"
-              className="mt-1.5 w-full rounded-xl border border-line bg-ink px-3 py-2.5 text-[13.5px] text-paper outline-none focus:border-lime/60"
-            >
+            <span className="kept-field-label">When</span>
+            <select name="timing" defaultValue="now" className="kept-input">
               <option value="now">Send now</option>
               <option value="hour">In one hour</option>
               <option value="tomorrow">Tomorrow at 10:00</option>
@@ -93,58 +103,84 @@ export default function MessagesForm({
           </label>
         </div>
 
-        <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
-          Shop time: {timezone}. A send inside quiet hours waits for the window to open.
-        </p>
-
-        <div className="mt-4 rounded-[20px] border border-shopink/12 bg-shopink p-3.5 text-wall">
-          <div className="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.16em] text-wall/65">
-            <span>Lock screen preview</span>
-            <span className="text-lime">Wallet alert</span>
+        <div className="mt-4 rounded-[14px] border border-[var(--kept-border)] bg-[var(--kept-surface)] px-4 py-3.5">
+          <div className="text-[15px] font-extrabold text-[var(--kept-ink)]">
+            {typeof totalCards === "number"
+              ? totalCards === 0
+                ? "0 cards joined yet"
+                : `Reaches ${totalCards} saved ${totalCards === 1 ? "card" : "cards"}`
+              : "Delivery window"}
           </div>
-          <div className="mt-2.5 rounded-[14px] bg-sheet px-3.5 py-2.5 text-shopink shadow-[0_12px_24px_-14px_rgba(0,0,0,0.5)]">
+          <p className="m-0 mt-0.5 text-[14px] leading-[20px] text-[var(--kept-ink-muted)]">
+            Shop time: {timezone}. A send inside quiet hours waits for the daytime window to open.
+          </p>
+        </div>
+
+        <div className="mt-4 rounded-[16px] bg-[var(--kept-ink)] p-4 text-white">
+          <div className="flex items-center justify-between text-[13px] text-[var(--kept-muted-on-dark)]">
+            <span>Lock screen preview</span>
+            <span>Wallet update</span>
+          </div>
+          <div className="mt-2.5 rounded-[12px] bg-white px-3.5 py-3 text-[var(--kept-ink)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5">
-                <span className="grid h-4 w-4 place-items-center rounded-[5px] bg-lime">
-                  <span className="h-1.5 w-1.5 rounded-full bg-shopink" />
+              <span className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[7px] text-[9px] font-extrabold"
+                  style={{ backgroundColor: brandBg, color: brandFg }}
+                >
+                  {shopMark}
                 </span>
-                <span className="text-[11px] font-semibold">Your shop pass</span>
+                <span className="text-[14px] font-bold">{shopName}</span>
               </span>
-              <span className="font-mono text-[9px] text-muted">now</span>
+              <span className="text-[13px] text-[var(--kept-ink-muted)]">now</span>
             </div>
-            <p className="mt-1 text-[12px] leading-snug text-quiet">
-              {text.trim() || "New winter blend is in. Drop by this week."}
+            <p className="m-0 mt-1 text-[15px] leading-[21px] text-[var(--kept-ink)]">
+              {previewText}
             </p>
           </div>
         </div>
 
-        {send.error ? <p role="alert" className="mt-3 text-[12.5px] text-danger">{send.error}</p> : null}
-        {send.ok ? <p className="mt-3 text-[12.5px] text-success">{send.ok}</p> : null}
+        {send.error ? (
+          <p role="alert" className="m-0 mt-3 text-[14px] font-semibold text-[#991b1b]">
+            {send.error}
+          </p>
+        ) : null}
+        {send.ok ? (
+          <p className="m-0 mt-3 text-[14px] font-semibold text-[#1F5A12]">{send.ok}</p>
+        ) : null}
 
         <button
           type="submit"
           disabled={sending}
-          className="mt-4 rounded-full bg-lime px-4 py-3 text-[14px] font-medium text-shopink transition hover:brightness-105 disabled:opacity-50"
+          className="kept-btn kept-btn-primary kept-btn-lg mt-4 w-full"
         >
           {sending ? "Sending…" : buttonLabel}
         </button>
       </form>
 
       {showAutomation ? (
-        <form action={runAction} className="flex flex-wrap items-center gap-3 rounded-[24px] border border-shopink/12 bg-surface px-5 py-4 shadow-[0_14px_34px_-26px_rgba(20,20,16,0.18)]">
+        <form
+          action={runAction}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--kept-border)] bg-[var(--kept-bg)] px-5 py-4 shadow-[var(--kept-shadow-sm)]"
+        >
           <div className="min-w-0 flex-1">
-            <div className="text-[14px] text-shopink">Birthday, win-back and queued sends check once a minute.</div>
-            <div className="text-[12.5px] text-muted">Run the check now to see the result at once.</div>
+            <div className="text-[15px] font-bold text-[var(--kept-ink)]">
+              Birthday, win-back and queued sends check once a minute.
+            </div>
+            <div className="text-[14px] text-[var(--kept-ink-muted)]">
+              Run the check now to see the result at once.
+            </div>
           </div>
-          <button
-            type="submit"
-            disabled={running}
-            className="shrink-0 rounded-lg border border-line px-3 py-2 text-[12.5px] text-muted transition hover:text-paper disabled:opacity-50"
-          >
+          <button type="submit" disabled={running} className="kept-btn kept-btn-secondary kept-btn-sm shrink-0">
             {running ? "Checking…" : "Check now"}
           </button>
-          {run.ok ? <p className="w-full text-[12.5px] text-success">{run.ok}</p> : null}
-          {run.error ? <p className="w-full text-[12.5px] text-danger">{run.error}</p> : null}
+          {run.ok ? <p className="m-0 w-full text-[13px] font-semibold text-[#1F5A12]">{run.ok}</p> : null}
+          {run.error ? (
+            <p role="alert" className="m-0 w-full text-[13px] font-semibold text-[#991b1b]">
+              {run.error}
+            </p>
+          ) : null}
         </form>
       ) : null}
     </div>

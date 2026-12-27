@@ -130,11 +130,11 @@ try {
   const serialPoints = "serial-points";
   const serialLeapBday = "serial-leap-bday";
   await pg.query(
-    `insert into cards (serial, pass_type, auth_token, shop_id, member_code, content, created_ms, updated_ms, card_type, birthday_month, birthday_day)
-     values ($1, 'pass.test', 'a1', $4, 'A1001', '{"memberName":"Near Alice","stamps":6,"stampsNeeded":8,"shopName":"Audit A","shopSlug":"audit-a","reward":"Free coffee","colors":{"background":"#111111","foreground":"#F6F4EE","accent":"#C9F25A"},"locations":[]}'::jsonb, $5, $5, 'stamps', null, null),
-            ($2, 'pass.test', 'a2', $4, 'A1002', '{"memberName":"Points Pete","stamps":0,"stampsNeeded":1,"shopName":"Audit A","shopSlug":"audit-a","reward":"Free coffee","colors":{"background":"#111111","foreground":"#F6F4EE","accent":"#C9F25A"},"locations":[]}'::jsonb, $5, $5 - 5000, 'points', null, null),
-            ($3, 'pass.test', 'a3', $4, 'A1003', '{"memberName":"Leap Leo","stamps":1,"stampsNeeded":8,"shopName":"Audit A","shopSlug":"audit-a","reward":"Free coffee","colors":{"background":"#111111","foreground":"#F6F4EE","accent":"#C9F25A"},"locations":[]}'::jsonb, $5, $5 - 10000, 'stamps', 2, 29)`,
-    [serialNearStamp, serialPoints, serialLeapBday, shopA, now],
+    `insert into cards (serial, pass_type, auth_token, shop_id, member_code, content, created_ms, updated_ms, card_type, birthday_month, birthday_day, marketing_opt_in_ms)
+     values ($1, 'pass.test', 'a1', $4, 'A1001', '{"memberName":"Near Alice","stamps":6,"stampsNeeded":8,"shopName":"Audit A","shopSlug":"audit-a","reward":"Free coffee","colors":{"background":"#111111","foreground":"#F6F4EE","accent":"#C9F25A"},"locations":[]}'::jsonb, $5, $5, 'stamps', null, null, $6),
+            ($2, 'pass.test', 'a2', $4, 'A1002', '{"memberName":"Points Pete","stamps":0,"stampsNeeded":1,"shopName":"Audit A","shopSlug":"audit-a","reward":"Free coffee","colors":{"background":"#111111","foreground":"#F6F4EE","accent":"#C9F25A"},"locations":[]}'::jsonb, $5, $5 - 5000, 'points', null, null, $6),
+            ($3, 'pass.test', 'a3', $4, 'A1003', '{"memberName":"Leap Leo","stamps":1,"stampsNeeded":8,"shopName":"Audit A","shopSlug":"audit-a","reward":"Free coffee","colors":{"background":"#111111","foreground":"#F6F4EE","accent":"#C9F25A"},"locations":[]}'::jsonb, $5, $5 - 10000, 'stamps', 2, 29, null)`,
+    [serialNearStamp, serialPoints, serialLeapBday, shopA, now, now],
   );
 
   // 3. M6 near audience excludes points card

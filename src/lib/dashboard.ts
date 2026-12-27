@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { recipientCount } from "./messages/audience";
 import { shopDate, zonedTimeToUtc } from "./messages/quiet";
 import type { Shop } from "./shops";
 
@@ -94,8 +95,6 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
   const until = startOfDay(addDays(today, 1), shop.timezone);
 
   const pg = await db();
-  const lapsedCutoff = now - 30 * 86_400_000;
-
   // Batch 1 (5 queries, matching the 5-connection pool limit).
   const [cardSummary, stampSummary, rewards, activeCards, returningCustomers] = await Promise.all([
     pg.query<{
@@ -103,26 +102,14 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
       total_cards: number;
       second_visit: number;
       regular: number;
-      near_count: number;
-      lapsed_count: number;
     }>(
       `select count(*) filter (where coalesce(created_ms, updated_ms) >= $2 and coalesce(created_ms, updated_ms) < $3)::int as new_cards,
               count(*)::int as total_cards,
               count(*) filter (where visits >= 2)::int as second_visit,
-              count(*) filter (where visits >= 4)::int as regular,
-              count(*) filter (
-                where coalesce(card_type, 'stamps') in ('stamps', 'spin')
-                  and (content->>'stampsNeeded')::int > 0
-                  and (content->>'stamps')::int >= 0
-                  and (content->>'stamps')::int < (content->>'stampsNeeded')::int
-                  and ((content->>'stampsNeeded')::int - (content->>'stamps')::int) <= 2
-              )::int as near_count,
-              count(*) filter (
-                where coalesce(nullif(last_stamp_ms, 0), created_ms, updated_ms) < $4
-              )::int as lapsed_count
+              count(*) filter (where visits >= 4)::int as regular
          from cards
         where shop_id = $1`,
-      [shop.id, since, until, lapsedCutoff],
+      [shop.id, since, until],
     ),
     pg.query<{ visits: number }>(
       "select count(*)::int as visits from stamps where shop_id = $1 and voided_ms is null and created_ms >= $2 and created_ms < $3",
@@ -149,8 +136,8 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
     ),
   ]);
 
-  // Batch 2 (5 queries, plus 1 lightweight distinct count).
-  const [sourceRows, joinRows, rewardRows, visitRows, branchRows, rewardedCardsRow] = await Promise.all([
+  // Batch 2 (5 queries).
+  const [sourceRows, joinRows, rewardRows, visitRows, branchRows] = await Promise.all([
     pg.query<{ source: string; n: number }>(
       `select coalesce(join_source, 'direct') as source, count(*)::int as n
          from cards
@@ -201,10 +188,17 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
         order by l.created_ms asc`,
       [shop.id, since, until],
     ),
+  ]);
+
+  // Batch 3 (4 queries, honoring opt-in filter via shared audience helpers).
+  const [rewardedCardsRow, nearCount, lapsedCount, everyoneCount] = await Promise.all([
     pg.query<{ n: number }>(
       "select count(distinct card_serial)::int as n from redemptions where shop_id = $1",
       [shop.id],
     ),
+    recipientCount(shop.id, "near", now),
+    recipientCount(shop.id, "lapsed", now),
+    recipientCount(shop.id, "everyone", now),
   ]);
 
   const summary = cardSummary.rows[0];
@@ -221,8 +215,6 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
       },
     ],
   };
-  const nearCountRow = { rows: [{ n: summary?.near_count ?? 0 }] };
-  const lapsedCountRow = { rows: [{ n: summary?.lapsed_count ?? 0 }] };
 
   const buckets: DayBar[] = Array.from({ length: days }, (_, index) => {
     const date = addDays(today, -(days - 1 - index));
@@ -246,8 +238,7 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
   const avgVisitCents = Math.max(0, Number(shop.avg_visit_cents ?? 0));
   const estimatedRevenueCents = totalVisits * avgVisitCents;
   const funnelStats = funnelRow.rows[0];
-  const nearCount = n(nearCountRow.rows[0]?.n);
-  const lapsedCount = n(lapsedCountRow.rows[0]?.n);
+
 
   const smartPrompts: SmartPrompt[] = [];
   if (nearCount > 0) {
@@ -272,8 +263,8 @@ export async function shopDashboard(shop: Shop, requestedDays: number, now = Dat
       recipients: lapsedCount,
     });
   }
-  if (smartPrompts.length === 0 && n(totalCards.rows[0]?.n) > 0) {
-    const count = n(totalCards.rows[0]?.n);
+  if (smartPrompts.length === 0 && everyoneCount > 0) {
+    const count = everyoneCount;
     smartPrompts.push({
       id: "all-regulars",
       eyebrow: "Broadcast ready",
