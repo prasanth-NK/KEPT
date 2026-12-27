@@ -150,7 +150,7 @@ export async function POST(request: Request) {
   }
 
   if (action === "run_automations") {
-    const result = await runAutomations(Date.now());
+    const result = await runAutomations(Date.now(), undefined, { respectQuietHours: false });
     return Response.json({ ok: true, result });
   }
 
