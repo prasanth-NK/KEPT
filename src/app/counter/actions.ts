@@ -533,10 +533,8 @@ export async function runAutomationsAction(_previous: FormState): Promise<FormSt
     return { ...emptyFormState, error: "Only the owner or a manager can run this check." };
   }
   const now = Date.now();
-  // Only this shop's automations and queued sends are counted here. The
-  // background timer still checks every shop.
   const due = await dueCampaignIds(now, session.shop.id);
-  const result = await runAutomations(now, session.shop.id);
+  const result = await runAutomations(now, session.shop.id, { respectQuietHours: false });
   if (due.length > 0) wakeMessageWorker();
   revalidatePath("/counter/messages");
   revalidatePath("/counter/marketing");
