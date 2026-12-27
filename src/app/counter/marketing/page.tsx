@@ -71,15 +71,28 @@ export default async function MarketingPage() {
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-4 rounded-[16px] border border-[var(--kept-border)] bg-[var(--kept-bg)] px-4 py-3 sm:block sm:text-right">
-          <div className="text-[13px] font-semibold text-[var(--kept-ink-muted)]">
-            Wallet reach
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center justify-between gap-4 rounded-[16px] border border-[var(--kept-border)] bg-[var(--kept-bg)] px-4 py-3 sm:block sm:text-right">
+            <div className="text-[13px] font-semibold text-[var(--kept-ink-muted)]">
+              Opted in
+            </div>
+            <div className="text-[22px] font-extrabold tabular-nums text-[var(--kept-ink)] sm:text-[26px]">
+              {data.reach.optedInCards} of {data.reach.cards}{" "}
+              <span className="text-[15px] font-medium text-[var(--kept-ink-muted)]">
+                can get messages
+              </span>
+            </div>
           </div>
-          <div className="text-[22px] font-extrabold tabular-nums text-[var(--kept-ink)] sm:text-[26px]">
-            {data.reach.walletCards} of {data.reach.cards}{" "}
-            <span className="text-[15px] font-medium text-[var(--kept-ink-muted)]">
-              {data.reach.cards === 1 ? "card" : "cards"}
-            </span>
+          <div className="flex items-center justify-between gap-4 rounded-[16px] border border-[var(--kept-border)] bg-[var(--kept-bg)] px-4 py-3 sm:block sm:text-right">
+            <div className="text-[13px] font-semibold text-[var(--kept-ink-muted)]">
+              Wallet reach
+            </div>
+            <div className="text-[22px] font-extrabold tabular-nums text-[var(--kept-ink)] sm:text-[26px]">
+              {data.reach.walletCards} of {data.reach.cards}{" "}
+              <span className="text-[15px] font-medium text-[var(--kept-ink-muted)]">
+                {data.reach.cards === 1 ? "card" : "cards"}
+              </span>
+            </div>
           </div>
         </div>
       </section>
