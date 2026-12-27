@@ -34,6 +34,7 @@ async function deleteCardRows(
   await tx.query("delete from stamps where card_serial = $1", [serial]);
   await tx.query("delete from campaign_deliveries where serial = $1", [serial]);
   await tx.query("delete from message_sends where serial = $1", [serial]);
+  await tx.query("delete from marketing_consent_events where card_serial = $1", [serial]);
   await tx.query("delete from registrations where card_serial = $1", [serial]);
   await tx.query("delete from rendered where serial = $1", [serial]);
   await tx.query("delete from events where card_serial = $1", [serial]);

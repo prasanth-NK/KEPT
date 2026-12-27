@@ -394,7 +394,7 @@ export async function syncShopToCards(shop: Shop, locations: ShopLocation[]): Pr
 
       const content = settingsOnCard(row.card_type, row.content, shop, locations);
       await tx.query(
-        "update cards set content = $2::jsonb, version = version + 1, updated_ms = $3 where serial = $1 and shop_id = $4",
+        "update cards set content = $2::jsonb, version = version + 1, updated_ms = $3, silent_update = false where serial = $1 and shop_id = $4",
         [serial, JSON.stringify(content), Date.now(), shop.id],
       );
       await tx.query("delete from rendered where serial = $1", [serial]);

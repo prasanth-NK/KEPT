@@ -96,7 +96,11 @@ export type CardRow = {
   last_second_visit_ms?: number;
   scratch_revealed_ms?: number;
   created_ms?: number | null;
+  google_saved_ms?: number | null;
+  google_synced_version?: number;
   card_type: CardKind;
+  marketing_opt_in_ms?: number | string | null;
+  silent_update?: boolean;
 };
 
 /** What the UI and the demo endpoints report about the last pass build. */

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import CardChooser, { type ChooserCard } from "@/components/CardChooser";
 import SiteFooter from "@/components/SiteFooter";
@@ -61,14 +60,28 @@ export default async function CardsPage() {
     { kind: "coupon", slug: DEMO_COUPON_SLUG },
   ];
 
+  const fallbackShopNames: Record<CardKind, string> = {
+    stamps: "Marlow Coffee",
+    spin: "Marlow Bar",
+    points: "Casa Verde Bakery",
+    levels: "Marlow Cuts",
+    prepaid: "Marlow Deli",
+    membership: "Marlow Nails",
+    pack: "Marlow Pilates",
+    coupon: "Hearth Loaf",
+  };
   const shops = await Promise.all(slugs.map((item) => getShopBySlug(item.slug)));
-  if (shops.some((shop) => !shop)) notFound();
   const base = baseUrlFrom(await headers());
-  const qrs = await Promise.all(shops.map((shop) => qr(`${base}/join/${shop!.slug}`)));
+  const qrs = await Promise.all(
+    slugs.map((item, idx) =>
+      qr(shops[idx] ? `${base}/join/${shops[idx]!.slug}` : `${base}/signup?kind=${item.kind}`),
+    ),
+  );
   const now = Date.now();
-  const points = pointsConfig(shops[2]!);
+  const points = shops[2] ? pointsConfig(shops[2]) : { pointsPerVisit: 25, rewardPoints: 60 };
   const demoPoints = Math.min(points.pointsPerVisit, Math.max(1, points.rewardPoints - 1));
-  const couponUntil = new Date(couponValidUntil(shops[7]!, now)).toLocaleDateString("en-GB", {
+  const couponEndMs = shops[7] ? couponValidUntil(shops[7], now) : now + 30 * 86_400_000;
+  const couponUntil = new Date(couponEndMs).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -206,9 +219,9 @@ export default async function CardsPage() {
   const prepaid = prepaidEnabled();
   const cards: ChooserCard[] = previews.map((preview, index) => ({
     ...preview,
-    joinUrl: `${base}/join/${slugs[index].slug}`,
+    joinUrl: shops[index] ? `${base}/join/${slugs[index].slug}` : `${base}/signup?kind=${preview.id}`,
     qrSvg: qrs[index],
-    shopName: shops[index]!.name,
+    shopName: shops[index]?.name ?? fallbackShopNames[preview.id],
     material: CARD_MATERIALS[preview.id],
   })).filter((card) => prepaid || card.id !== "prepaid");
 

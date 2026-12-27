@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const session = await currentStaff();
   if (!session) return Response.json({ error: "not_signed_in" }, { status: 401 });
 
-  let body: { serial?: unknown; intent?: unknown; amount?: unknown };
+  let body: { serial?: unknown; intent?: unknown; amount?: unknown; requestKey?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -26,12 +26,16 @@ export async function POST(request: Request) {
   const intent = String(body.intent ?? "") as WalletIntent;
   if (!INTENTS.includes(intent)) return Response.json({ error: "unknown_intent" }, { status: 400 });
 
+  const keyHeader = request.headers.get("idempotency-key")?.trim() ?? "";
+  const requestKey = typeof body.requestKey === "string" && body.requestKey.trim() ? body.requestKey.trim() : keyHeader;
+
   const state = await runWalletAction({
     session,
     serial: String(body.serial ?? ""),
     intent,
     amountText: String(body.amount ?? ""),
     baseUrl: baseUrlFrom(request.headers),
+    requestKey: requestKey || undefined,
   });
 
   return Response.json(state, { status: state.error ? 422 : 200 });
