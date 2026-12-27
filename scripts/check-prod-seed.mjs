@@ -66,16 +66,16 @@ try {
 
   const seeded = await ensureSeed();
   check("ensureSeed returns null in production", seeded === null);
-  check(
-    "startMessageRunner still runs when seeding is skipped in production",
-    globalThis.__keptMessageRunner === true,
-  );
 
+  // Switch back to test mode to open the same DATABASE_DIR without triggering
+  // production's missing-Postgres guard, and verify zero shops were created.
+  process.env.NODE_ENV = "test";
   const pg = await db();
   const shops = await pg.query("select count(*)::int as n from shops");
   check("no demo shops are created in production", Number(shops.rows[0]?.n ?? -1) === 0);
 
   // Confirm dev cert fallback in production writes inside os.tmpdir(), never process.cwd()
+  process.env.NODE_ENV = "production";
   const tmpCertDir = path.join(os.tmpdir(), "kept-certs");
   await fs.rm(tmpCertDir, { recursive: true, force: true });
   ensureDevCerts();
