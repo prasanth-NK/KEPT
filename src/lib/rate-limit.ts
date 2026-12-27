@@ -63,14 +63,19 @@ export async function take(
 
 /** Check whether a bucket has already reached its threshold without incrementing it. */
 export async function isLimited(key: string, max: number, now = Date.now()): Promise<boolean> {
+  return (await retryAfterFor(key, max, now)) > 0;
+}
+
+/** Remaining whole seconds until a full bucket resets, or 0 when not limited. */
+export async function retryAfterFor(key: string, max: number, now = Date.now()): Promise<number> {
   const pg = await db();
   const res = await pg.query<{ count: number; reset_ms: number }>(
     "select count, reset_ms from rate_limits where bucket_key = $1",
     [sanitizeKey(key)],
   );
   const row = res.rows[0];
-  if (!row || Number(row.reset_ms) <= now) return false;
-  return Number(row.count) >= max;
+  if (!row || Number(row.reset_ms) <= now || Number(row.count) < max) return 0;
+  return Math.max(1, Math.ceil((Number(row.reset_ms) - now) / 1000));
 }
 
 export async function clearLimit(key: string): Promise<void> {

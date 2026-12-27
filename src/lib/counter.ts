@@ -30,9 +30,11 @@ import {
   usePackVisit,
 } from "./repo";
 import { centsFromText, money, membershipPlan, packPlan } from "./cards/wallet";
+import { retryAfterFor, take } from "./rate-limit";
 import { findCardByMemberCode, isDoubleStampsActive, normaliseMemberCode, syncShopToCards, type ShopLocation } from "./shops";
 import type { Shop } from "./shops";
 import { emitShopWebhook } from "./webhooks";
+import { isCardOptedIn } from "./marketing-consent";
 import { pushPassUpdate, type PushReport } from "./wallet/push";
 import { PREPAID_OFF_MESSAGE, prepaidEnabled } from "./cards/prepaid-switch";
 
@@ -212,7 +214,10 @@ export async function stampByCode(input: {
   const totalNow = Math.max(1, updated.content.stampsNeeded);
   const halfway = Math.ceil(totalNow / 2);
   if (input.session.shop.halfway_gift && totalNow >= 4 && updated.content.stamps === halfway) {
-    const gifted = await addBonusStamp(updated.serial, "Halfway there. One gift stamp is on us.", Date.now());
+    const optedIn = await isCardOptedIn(updated.serial);
+    const gifted = optedIn
+      ? await addBonusStamp(updated.serial, "Halfway there. One gift stamp is on us.", Date.now())
+      : await addBonusStamp(updated.serial, updated.content.note, Date.now(), { setMessage: false });
     if (gifted) {
       updated = gifted;
       gift = true;
@@ -256,7 +261,7 @@ export async function stampByCode(input: {
     updated.serial,
   );
 
-  emitShopWebhook(input.session.shop, "visit.stamped", {
+  await emitShopWebhook(input.session.shop, "visit.stamped", {
     serial: updated.serial,
     memberCode,
     memberName: updated.content.memberName,
@@ -312,9 +317,85 @@ function cardFromScan(raw: string): { serial: string; token: string } | null {
 }
 
 /**
+ * A card serial is the shop slug, a dash, then 12 hex characters. The demo
+ * card is "marlow-demo", so it does not match and keeps using its card link.
+ */
+const WALLET_SERIAL = /^[a-z0-9][a-z0-9-]{0,60}-[0-9a-f]{12}$/;
+
+/** Failed wallet-serial scans allowed per staff member in one window. */
+export const SERIAL_SCAN_FAIL_LIMIT = 10;
+export const SERIAL_SCAN_FAIL_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * The bare serial inside a wallet QR, or null. Wallet apps may show the text
+ * in capitals, so the value is lower-cased first. Anything with a path, a
+ * query or a scheme is left to the card-link parser.
+ */
+function walletSerialFromScan(raw: string): string | null {
+  const value = raw.trim().toLowerCase();
+  return WALLET_SERIAL.test(value) ? value : null;
+}
+
+async function serialScanRetryAfter(staffId: string, now: number): Promise<number> {
+  return retryAfterFor("counter-serial-scan:" + staffId, SERIAL_SCAN_FAIL_LIMIT, now);
+}
+
+async function noteSerialScanFailure(staffId: string, now: number): Promise<void> {
+  await take("counter-serial-scan:" + staffId, SERIAL_SCAN_FAIL_LIMIT, SERIAL_SCAN_FAIL_WINDOW_MS, now);
+}
+
+/**
+ * Staff scans the QR on a customer's Apple or Google Wallet card. That QR
+ * holds only the serial, which is not secret, so this path needs a signed-in
+ * staff member and only finds cards in their own shop. Failed tries are
+ * limited per staff member. The visit then runs through the same guards as a
+ * card-link scan.
+ */
+async function stampByWalletSerial(input: {
+  session: StaffSession;
+  serial: string;
+  baseUrl: string;
+  locationId?: string | null;
+}): Promise<CounterState> {
+  const staffId = input.session.staff.id;
+  const now = Date.now();
+  const retry = await serialScanRetryAfter(staffId, now);
+  if (retry > 0) {
+    const minutes = Math.max(1, Math.ceil(retry / 60));
+    return fail(
+      "Too many scans didn't match a card. Try again in " +
+        minutes +
+        (minutes === 1 ? " minute" : " minutes") +
+        ", or type both codes.",
+    );
+  }
+
+  const card = await getCard(input.serial);
+  if (!card || card.shop_id !== input.session.shop.id) {
+    await noteSerialScanFailure(staffId, now);
+    return fail("We can't find that card at this shop. Check it's the right card.");
+  }
+  if (!card.code_secret) return fail("This card has no code secret. Rebuild the card.");
+
+  const code = codeFor(card.code_secret, card.serial, codeStep(Date.now()));
+  return stampByCode({
+    session: input.session,
+    memberCode: card.member_code ?? card.content.memberCode,
+    code,
+    baseUrl: input.baseUrl,
+    locationId: input.locationId,
+  });
+}
+
+/**
  * Staff scans the QR on the customer's card page. The card token proves the
  * card, and the shop check keeps one shop out of another shop's cards. The
  * visit then runs through the normal code and time-window guards.
+ *
+ * A wallet QR holds only the card serial, so a bare serial is also accepted
+ * here, for a card in the staff member's own shop. Only signed-in staff reach
+ * this function: the counter action and the counter scan route both check the
+ * session first.
  */
 export async function stampByScan(input: {
   session: StaffSession;
@@ -323,11 +404,15 @@ export async function stampByScan(input: {
   locationId?: string | null;
 }): Promise<CounterState> {
   const parsed = cardFromScan(input.scan);
-  if (!parsed) return fail("That QR code is not a card link.");
+  if (!parsed) {
+    const serial = walletSerialFromScan(input.scan);
+    if (serial) return stampByWalletSerial({ ...input, serial });
+    return fail("That QR code isn't a loyalty card. Ask the customer to open their card.");
+  }
 
   const card = await getCard(parsed.serial);
   if (!card || card.shop_id !== input.session.shop.id || card.code_token !== parsed.token) {
-    return fail("That card is not in this shop.");
+    return fail("We can't find that card at this shop. Check it's the right card.");
   }
   if (!card.code_secret) return fail("This card has no code secret. Rebuild the card.");
 
@@ -432,7 +517,8 @@ export async function undoStamp(input: {
                 last_step = $4,
                 last_stamp_ms = $5,
                 version = version + 1,
-                updated_ms = $6
+                updated_ms = $6,
+                silent_update = false
           where serial = $1 and shop_id = $7
           returning *`,
         [
@@ -463,7 +549,7 @@ export async function undoStamp(input: {
   if (!restored) return fail(problem || "Could not undo this visit.");
 
   const pass = await renderPass(restored.serial, input.baseUrl);
-  const report = pass ? await pushPassUpdate(restored.serial, pass.passTypeId) : null;
+  const report = pass ? await pushPassUpdate(restored.serial, pass.passTypeId, { notify: false }) : null;
   await logEvent(
     "undo",
     `${input.session.staff.name} undid a visit for ${restored.content.memberName}`,
@@ -710,7 +796,7 @@ async function addPointsAtCounter(input: {
     latest.serial,
   );
 
-  emitShopWebhook(input.session.shop, "visit.stamped", {
+  await emitShopWebhook(input.session.shop, "visit.stamped", {
     serial: latest.serial,
     memberCode: input.memberCode,
     memberName: latest.content.memberName,
@@ -792,7 +878,7 @@ async function redeemPointsReward(input: {
     updated.serial,
   );
 
-  emitShopWebhook(input.session.shop, "reward.redeemed", {
+  await emitShopWebhook(input.session.shop, "reward.redeemed", {
     serial: updated.serial,
     memberCode: updated.member_code ?? updated.content.memberCode,
     memberName: updated.content.memberName,
@@ -1212,7 +1298,7 @@ export async function redeemReward(input: {
       `${input.session.staff.name} handed over ${prize} to ${updated.content.memberName}`,
       updated.serial,
     );
-    emitShopWebhook(input.session.shop, "reward.redeemed", {
+    await emitShopWebhook(input.session.shop, "reward.redeemed", {
       serial: updated.serial,
       memberCode: updated.member_code ?? updated.content.memberCode,
       memberName: updated.content.memberName,
@@ -1280,7 +1366,7 @@ export async function redeemReward(input: {
     updated.serial,
   );
 
-  emitShopWebhook(input.session.shop, "reward.redeemed", {
+  await emitShopWebhook(input.session.shop, "reward.redeemed", {
     serial: updated.serial,
     memberCode: updated.member_code ?? updated.content.memberCode,
     memberName: updated.content.memberName,

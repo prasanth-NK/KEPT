@@ -22,28 +22,23 @@ function Metric({
   label,
   value,
   hint,
-  tone = "surface",
 }: {
   label: string;
   value: number | string;
-  hint: string;
-  tone?: "surface" | "sandstone";
+  hint: React.ReactNode;
 }) {
   return (
-    <div className={`rounded-[24px] p-5 ${tone === "sandstone" ? "bg-sandstone" : "bg-surface"}`}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted">{label}</span>
-        {tone === "sandstone" ? <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lime" /> : null}
-      </div>
-      <div className="mt-2 font-display text-[36px] leading-none font-medium tracking-[-0.05em] tabular-nums text-shopink">
+    <div className="rounded-[24px] border border-[var(--kept-border)] bg-[var(--kept-bg)] p-5 shadow-[var(--kept-shadow-sm)]">
+      <dt className="text-[14px] font-bold text-[var(--kept-ink)]">{label}</dt>
+      <dd className="m-0 mt-2 text-[42px] font-extrabold leading-none tracking-[-0.04em] tabular-nums text-[var(--kept-ink)] sm:text-[52px]">
         {value}
-      </div>
-      <div className="mt-2 text-[11.5px] leading-snug text-muted">{hint}</div>
+      </dd>
+      <dd className="m-0 mt-2.5 text-[14px] leading-[19px] text-[var(--kept-ink-muted)]">{hint}</dd>
     </div>
   );
 }
 
-/** A small, true copy of the newest card, in the shop's own colours. */
+/** A compact live copy of the newest card in the shop's own colours. */
 function PassPreview({ shop, latest }: { shop: Shop; latest?: CustomerRow }) {
   const target = Math.max(1, latest?.needed || shop.stamps_needed || 8);
   const stamps = latest?.stamps ?? 0;
@@ -79,20 +74,22 @@ function PassPreview({ shop, latest }: { shop: Shop; latest?: CustomerRow }) {
 
   return (
     <section
-      className="flex flex-1 flex-col rounded-[22px] p-5"
+      className="flex flex-1 flex-col rounded-[20px] p-5"
       style={{ backgroundColor: shop.colors.background, color: shop.colors.foreground }}
       aria-label={`Card preview for ${latest?.memberName ?? shop.name}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[12px] font-semibold">{shop.name}</span>
-        <span className="shrink-0 text-[9px] uppercase tracking-[0.18em] opacity-65">{label}</span>
+        <span className="truncate text-[13px] font-bold">{shop.name}</span>
+        <span className="shrink-0 text-[11px] font-bold uppercase tracking-[0.12em] opacity-75">
+          {label}
+        </span>
       </div>
 
-      <div className="mt-3 flex items-baseline gap-1">
-        <span className="font-display text-[38px] leading-none font-bold tracking-[-0.05em] tabular-nums">
+      <div className="mt-3 flex items-baseline gap-1.5">
+        <span className="text-[40px] font-extrabold leading-none tracking-[-0.04em] tabular-nums">
           {value}
         </span>
-        {suffix ? <span className="text-[12px] opacity-65">{suffix}</span> : null}
+        {suffix ? <span className="text-[14px] font-medium opacity-75">{suffix}</span> : null}
       </div>
 
       {showDots ? (
@@ -104,43 +101,24 @@ function PassPreview({ shop, latest }: { shop: Shop; latest?: CustomerRow }) {
               style={
                 index < filled
                   ? { backgroundColor: shop.colors.accent }
-                  : { border: `1px solid ${shop.colors.foreground}`, opacity: 0.35 }
+                  : { border: `1.5px solid ${shop.colors.foreground}`, opacity: 0.4 }
               }
             />
           ))}
         </div>
-      ) : (
-        <div
-          className="mt-3 h-1.5 overflow-hidden rounded-full"
-          style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
-        >
-          <div
-            className="h-full rounded-full"
-            style={{
-              width: `${Math.min(100, Math.round((kind === "points" ? (latest?.points ?? 0) / (latest?.pointsNeeded ?? 60) : stamps / target) * 100))}%`,
-              backgroundColor: shop.colors.accent,
-            }}
-          />
-        </div>
-      )}
-
-      {kind === "stamps" || kind === "spin" ? (
-        <p className="mt-2 text-[9.5px] font-medium uppercase tracking-[0.14em] opacity-65">
-          {Math.max(0, target - stamps)} to go
-        </p>
       ) : null}
 
       <div
-        className="mt-auto flex items-end justify-between gap-3 border-t pt-3 text-[10px]"
-        style={{ borderColor: "rgba(255,255,255,0.16)" }}
+        className="mt-auto flex items-end justify-between gap-3 border-t pt-3 text-[12px]"
+        style={{ borderColor: "rgba(255,255,255,0.18)" }}
       >
         <div className="min-w-0">
-          <div className="uppercase tracking-[0.14em] opacity-60">Reward</div>
-          <div className="mt-0.5 truncate text-[11px] font-semibold">{shop.reward}</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] opacity-70">Reward</div>
+          <div className="mt-0.5 truncate font-semibold">{shop.reward}</div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="uppercase tracking-[0.14em] opacity-60">Member</div>
-          <div className="mt-0.5 text-[11px] font-semibold">{latest?.memberName ?? "No card yet"}</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] opacity-70">Member</div>
+          <div className="mt-0.5 font-semibold">{latest?.memberName ?? "No card yet"}</div>
         </div>
       </div>
     </section>
@@ -155,6 +133,15 @@ const OWNER_ACTIONS = [
   { href: "/counter/customers", title: "Customer list", note: "Search members & check progress" },
   { href: "/counter/reviews", title: "Private reviews", note: "Read customer ratings & comments" },
 ];
+
+type ActivityItem = {
+  id: string;
+  name: string;
+  code: string;
+  badge: "New card" | "Reward";
+  detail: string;
+  ms: number;
+};
 
 export default async function DashboardPage({
   searchParams,
@@ -187,7 +174,7 @@ export default async function DashboardPage({
     type: "svg",
     margin: 1,
     width: 320,
-    color: { dark: "#0d0e0a", light: "#ffffff" },
+    color: { dark: "#111612", light: "#ffffff" },
   });
   const hour =
     Number(
@@ -197,182 +184,150 @@ export default async function DashboardPage({
     ) % 24;
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const firstName = staff.name.trim().split(/\s+/)[0] || staff.name;
-  const latestLine = latest
-    ? latest.kind === "stamps" || latest.kind === "spin" || latest.kind === "levels"
-      ? latest.stamps === 0
-        ? `Newest card: ${latest.memberName} just joined — ready for their first stamp.`
-        : `Newest card: ${latest.memberName} is at ${latest.stamps} of ${latest.needed}.`
-      : `Newest card: ${latest.memberName} joined recently.`
-    : "Share your join QR to get your first regular.";
+
+  const activity: ActivityItem[] = [
+    ...data.recentJoins.map((join) => ({
+      id: `join-${join.code}-${join.createdMs}`,
+      name: join.name,
+      code: join.code,
+      badge: "New card" as const,
+      detail: join.sourceLabel,
+      ms: join.createdMs,
+    })),
+    ...data.recentRewards.map((reward) => ({
+      id: `reward-${reward.code}-${reward.redeemedMs}`,
+      name: reward.name,
+      code: reward.code,
+      badge: "Reward" as const,
+      detail: reward.reward,
+      ms: reward.redeemedMs,
+    })),
+  ]
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, 6);
+
+  const topSource = [...data.sources].sort((a, b) => b.count - a.count)[0];
+  const fallbackSuggestion =
+    data.newCards > 0 && topSource && topSource.count > 0
+      ? `${topSource.count} of your ${data.newCards} new ${data.newCards === 1 ? "card" : "cards"} came from ${topSource.label}. Share or print the poster to bring in more.`
+      : "Put the A4 poster QR by the till so customers can scan, join, and collect their first stamp.";
 
   return (
-    <>
-      <h1 className="sr-only">Dashboard</h1>
-
-      <header className="mt-2 rounded-[24px] bg-surface px-6 py-5 text-shopink sm:px-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.2em] text-muted">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lime" />
-                Owner overview
-              </p>
-              <span className="rounded-full bg-bg px-2.5 py-0.5 text-[10.5px] font-medium text-shopink">
-                {shop.card_type}
-              </span>
-            </div>
-            <h2 className="mt-2 font-display text-[32px] leading-[1] font-medium tracking-[-0.05em] sm:text-[40px]">
-              {greeting}, {firstName}
-            </h2>
-            <p className="mt-2 text-[13px] text-muted">{latestLine}</p>
-          </div>
-
-          <div className="flex flex-col items-start gap-2.5 sm:items-end">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/counter"
-                className="press inline-flex min-h-10 items-center rounded-full bg-lime px-4 text-[12.5px] font-semibold text-shopink transition hover:bg-accent-hover"
-              >
-                Open counter →
-              </Link>
-              <Link
-                href="/counter/poster"
-                className="press inline-flex min-h-10 items-center rounded-full border border-shopink/15 bg-bg px-4 text-[12.5px] font-medium text-shopink transition hover:bg-sandstone"
-              >
-                Print poster
-              </Link>
-            </div>
-            <div className="flex items-center gap-1 rounded-full bg-bg p-1">
-              {DASHBOARD_RANGES.map((days) => (
-                <Link
-                  key={days}
-                  href={`/counter/dashboard?days=${days}`}
-                  className={`rounded-full px-3 py-1 text-[11.5px] transition ${
-                    days === data.days
-                      ? "bg-shopink font-medium text-white"
-                      : "text-muted hover:text-shopink"
-                  }`}
-                >
-                  {RANGE_LABELS[days]}
-                </Link>
-              ))}
-            </div>
-          </div>
+    <div className="space-y-4">
+      <section className="mt-1 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="min-w-0">
+          <h1 className="m-0 text-[34px] leading-[1.06] tracking-[-0.035em] text-[var(--kept-ink)] sm:text-[44px]">
+            <span className="font-light">{greeting},</span>{" "}
+            <span className="font-extrabold">{firstName}</span>
+          </h1>
+          <p className="m-0 mt-2 text-[15px] leading-[22px] text-[var(--kept-ink-muted)]">
+            Last {data.days} {dayWord}, since {dateLabel(data.sinceMs, shop.timezone)} · {shop.timezone}
+          </p>
         </div>
-        <p className="mt-3 border-t border-line/60 pt-2.5 text-[11.5px] text-muted">
-          Showing the last {data.days} {dayWord}, since {dateLabel(data.sinceMs, shop.timezone)} · {shop.timezone}
-        </p>
-      </header>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Metric
-          label="In today"
-          value={todayVisits}
-          hint={todayVisits === 1 ? "staff stamp today" : "staff stamps today"}
-          tone="sandstone"
-        />
+        <nav
+          aria-label="Dashboard timeframe"
+          className="inline-flex w-full gap-1 rounded-full border border-[var(--kept-border)] bg-[var(--kept-bg)] p-1 sm:w-auto"
+        >
+          {DASHBOARD_RANGES.map((days) => (
+            <Link
+              key={days}
+              href={`/counter/dashboard?days=${days}`}
+              className={`inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full px-4 text-[15px] font-bold transition sm:flex-initial ${
+                days === data.days
+                  ? "bg-[var(--kept-ink)] text-white"
+                  : "text-[var(--kept-ink-muted)] hover:text-[var(--kept-ink)]"
+              }`}
+            >
+              {RANGE_LABELS[days]}
+            </Link>
+          ))}
+        </nav>
+      </section>
+
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Metric
           label="Visits"
           value={data.visits}
-          hint={`${avgPerDay}/day · ${data.activeCards} active ${data.activeCards === 1 ? "card" : "cards"}`}
+          hint={
+            <>
+              <strong className="font-bold text-[var(--kept-ink)]">{todayVisits} today</strong> ·{" "}
+              {avgPerDay} a day
+            </>
+          }
         />
         <Metric
           label="New cards"
           value={data.newCards}
           hint={`${data.totalCards} ${data.totalCards === 1 ? "card" : "cards"} in total`}
         />
-        <Metric
-          label="Rewards"
-          value={data.rewards}
-          hint="handed over at the counter"
-        />
+        <Metric label="Rewards" value={data.rewards} hint="Handed over at the counter" />
         <Metric
           label="Returning regulars"
           value={data.returningCustomers}
-          hint={data.activeCards > 0 ? `${returningPct}% hit 4+ visits` : "4th staff visit in range"}
+          hint={data.activeCards > 0 ? `${returningPct}% of active cards, 4+ visits` : "4+ staff visits"}
         />
       </dl>
 
-      <SmartPromptBanner prompts={data.smartPrompts} />
-
-      <section className="mt-4 rounded-[24px] bg-surface p-5 sm:p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <h2 className="font-display text-[18px] font-medium tracking-[-0.03em] text-shopink">
-              Retention funnel &amp; revenue
-            </h2>
-            <p className="mt-0.5 text-[12px] text-muted">
-              How members convert from joining to repeat regulars
-            </p>
-          </div>
-          {data.avgVisitCents > 0 ? (
-            <div className="rounded-full bg-sandstone px-3.5 py-1.5 text-[12px] font-medium text-shopink">
-              Est. {data.days}-day value:{" "}
-              <span className="font-semibold tabular-nums">
-                {money(data.estimatedRevenueCents)}
-              </span>{" "}
-              <span className="text-muted">(@ {money(data.avgVisitCents)}/visit)</span>
-            </div>
-          ) : (
-            <Link
-              href="/counter/shop"
-              className="rounded-full border border-shopink/15 bg-bg px-3.5 py-1.5 text-[11.5px] font-medium text-shopink transition hover:bg-sandstone"
+      {data.smartPrompts.length > 0 ? (
+        <SmartPromptBanner prompts={data.smartPrompts} />
+      ) : (
+        <section className="flex flex-col justify-between gap-4 rounded-[20px] border border-[#cfe9bf] bg-[var(--kept-green-soft)] px-5 py-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3.5">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--kept-green)] text-[var(--kept-ink)]"
             >
-              Set avg ticket spend to track revenue →
-            </Link>
-          )}
-        </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { label: "Joined", value: data.funnel.joined, base: data.funnel.joined, note: "total cards created" },
-            { label: "2nd visit", value: data.funnel.secondVisit, base: data.funnel.joined, note: "came back again" },
-            { label: "Regulars (4+)", value: data.funnel.regular, base: data.funnel.joined, note: "built the habit" },
-            { label: "Rewarded", value: data.funnel.rewarded, base: data.funnel.joined, note: "claimed at least 1 reward" },
-          ].map((stage, idx) => {
-            const pct = stage.base > 0 ? Math.round((stage.value / stage.base) * 100) : 0;
-            return (
-              <div key={stage.label} className="rounded-[18px] bg-bg/75 p-4">
-                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                  <span>0{idx + 1} · {stage.label}</span>
-                  <span>{pct}%</span>
-                </div>
-                <div className="mt-2 font-display text-[28px] font-medium leading-none tracking-[-0.04em] tabular-nums text-shopink">
-                  {stage.value}
-                </div>
-                <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface">
-                  <div
-                    className="h-full rounded-full bg-lime"
-                    style={{ width: `${stage.value > 0 ? Math.max(6, pct) : 0}%` }}
-                  />
-                </div>
-                <p className="mt-1.5 text-[11px] text-muted">{stage.note}</p>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
+                <path d="M12 15V3m-4 4 4-4 4 4" />
+              </svg>
+            </span>
+            <div>
+              <div className="text-[13px] font-bold text-[#1F5A12]">Suggested next step</div>
+              <div className="mt-0.5 text-[17px] font-bold leading-[24px] text-[var(--kept-ink)]">
+                {fallbackSuggestion}
               </div>
-            );
-          })}
-        </div>
-      </section>
+            </div>
+          </div>
+          <Link
+            href="/counter/poster"
+            className="inline-flex min-h-[46px] shrink-0 items-center justify-center self-start rounded-full bg-[var(--kept-ink)] px-5 text-[15px] font-bold text-white transition hover:opacity-90 sm:self-auto"
+          >
+            Open poster
+          </Link>
+        </section>
+      )}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-12">
-        <section className="flex flex-col rounded-[24px] bg-surface p-5 sm:p-6 lg:col-span-7">
+      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <section className="flex flex-col rounded-[24px] border border-[var(--kept-border)] bg-[var(--kept-bg)] p-5 shadow-[var(--kept-shadow-sm)] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-display text-[20px] font-medium tracking-[-0.03em] text-shopink">
+              <h2 className="m-0 text-[22px] font-extrabold tracking-[-0.02em] text-[var(--kept-ink)]">
                 Visits a day
               </h2>
-              <p className="mt-0.5 text-[12px] text-muted">
-                {data.visits} {data.visits === 1 ? "visit" : "visits"} across {data.days} {dayWord} · {avgPerDay}/day avg
+              <p className="m-0 mt-1 text-[15px] leading-[21px] text-[var(--kept-ink-muted)]">
+                {data.visits} {data.visits === 1 ? "visit" : "visits"} in {data.days} {dayWord} · {avgPerDay} a day on average
               </p>
             </div>
             {peakBucket.visits > 0 ? (
-              <span className="rounded-full bg-bg px-3 py-1 text-[11px] font-medium text-shopink">
-                Peak: {peakBucket.visits} on {peakBucket.label}
+              <span className="kept-badge kept-badge-neutral">
+                Busiest: {peakBucket.visits} on {peakBucket.label}
               </span>
             ) : null}
           </div>
 
           <div
-            className={`mt-6 flex min-h-36 flex-1 items-end ${data.days > 30 ? "gap-[2px]" : "gap-1"}`}
+            className={`mt-6 flex ${data.visits > 0 ? "min-h-[168px]" : "min-h-[84px]"} flex-1 items-end ${data.days > 30 ? "gap-[2px]" : "gap-1.5"}`}
             aria-hidden="true"
           >
             {data.buckets.map((bucket, index) => {
@@ -389,9 +344,9 @@ export default async function DashboardPage({
                     className={`w-full rounded-full transition-colors ${
                       bucket.visits > 0
                         ? isToday
-                          ? "bg-lime"
-                          : "bg-shopink/85 group-hover:bg-shopink"
-                        : "bg-line/80"
+                          ? "bg-[var(--kept-green)] shadow-[inset_0_0_0_1.5px_var(--kept-ink)]"
+                          : "bg-[var(--kept-ink)] group-hover:bg-[var(--kept-ink-2)]"
+                        : "bg-[var(--kept-border)]"
                     }`}
                     style={{
                       height: bucket.visits > 0 ? `${heightPct}%` : "4px",
@@ -401,219 +356,292 @@ export default async function DashboardPage({
               );
             })}
           </div>
-          <div className="mt-2.5 flex justify-between text-[10.5px] text-muted">
+          <div className="mt-2.5 flex justify-between text-[13px] text-[var(--kept-ink-muted)]">
             <span>{data.buckets[0]?.label}</span>
             {midpointBucket ? <span>{midpointBucket.label}</span> : null}
-            <span className="font-medium text-shopink">Today</span>
+            <span className="font-bold text-[var(--kept-ink)]">Today</span>
           </div>
 
           <table className="sr-only">
             <caption>Visits a day</caption>
             <thead>
-              <tr><th scope="col">Day</th><th scope="col">Visits</th></tr>
+              <tr>
+                <th scope="col">Day</th>
+                <th scope="col">Visits</th>
+              </tr>
             </thead>
             <tbody>
               {data.buckets.map((bucket) => (
-                <tr key={bucket.key}><th scope="row">{bucket.label}</th><td>{bucket.visits}</td></tr>
+                <tr key={bucket.key}>
+                  <th scope="row">{bucket.label}</th>
+                  <td>{bucket.visits}</td>
+                </tr>
               ))}
             </tbody>
           </table>
         </section>
 
-        <section className="flex flex-col rounded-[24px] bg-surface p-5 sm:p-6 lg:col-span-5">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-display text-[20px] font-medium tracking-[-0.03em] text-shopink">
-              Join sources
+        <section className="flex flex-col rounded-[24px] border border-[var(--kept-border)] bg-[var(--kept-bg)] p-5 shadow-[var(--kept-shadow-sm)] sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="m-0 text-[22px] font-extrabold tracking-[-0.02em] text-[var(--kept-ink)]">
+              Recent activity
             </h2>
-            <span className="text-[11px] text-muted">
-              {data.newCards} {data.newCards === 1 ? "new card" : "new cards"}
-            </span>
+            <Link
+              href="/counter/customers"
+              className="inline-flex min-h-[40px] items-center text-[15px] font-bold text-[var(--kept-ink)] underline underline-offset-4"
+            >
+              All customers →
+            </Link>
           </div>
-          <ul className="mt-4 space-y-3">
-            {data.sources.map((source) => {
-              const pct = Math.round((source.count / sourceTotal) * 100);
-              return (
-                <li key={source.key}>
-                  <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
-                    <span className="text-shopink">{source.label}</span>
-                    <span className="flex items-baseline gap-2 tabular-nums">
-                      {data.newCards > 0 && source.count > 0 ? (
-                        <span className="text-[11px] text-muted">{pct}%</span>
-                      ) : null}
-                      <span className={source.count > 0 ? "font-semibold text-shopink" : "text-muted"}>
-                        {source.count}
+
+          {activity.length === 0 ? (
+            <div className="mt-4 flex flex-1 flex-col justify-between rounded-[16px] border border-[var(--kept-border)] bg-[var(--kept-surface)] p-4">
+              <p className="m-0 text-[15px] leading-[22px] text-[var(--kept-ink-muted)]">
+                No new cards or rewards in the last {data.days} {dayWord} yet.
+              </p>
+              <Link href="/counter/poster" className="mt-3 text-[14px] font-bold text-[var(--kept-ink)] underline">
+                Share join poster →
+              </Link>
+            </div>
+          ) : (
+            <ul className="mt-2 divide-y divide-[var(--kept-border)]">
+              {activity.map((item) => (
+                <li key={item.id} className="py-3">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-[16px] font-bold text-[var(--kept-ink)]">
+                        {item.name}
+                      </span>
+                      <span className="shrink-0 rounded-full border border-[var(--kept-border-strong)] px-2 py-0.5 font-mono text-[12px] font-semibold text-[var(--kept-ink)]">
+                        {item.code}
                       </span>
                     </span>
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap ${
+                        item.badge === "Reward"
+                          ? "border-[#cfe9bf] bg-[var(--kept-green-soft)] text-[#1F5A12]"
+                          : "border-[var(--kept-border-strong)] bg-[var(--kept-surface)] text-[var(--kept-ink)]"
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-bg">
-                    <div
-                      className="h-full rounded-full bg-lime"
-                      style={{ width: `${source.count > 0 ? Math.max(4, pct) : 0}%` }}
-                    />
+                  <div className="mt-1 flex justify-between text-[14px] text-[var(--kept-ink-muted)]">
+                    <span className="truncate pr-2">{item.detail}</span>
+                    <span className="shrink-0">{dateLabel(item.ms, shop.timezone)}</span>
                   </div>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
-          <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-4 text-[11px]">
-            <span className="mr-1 text-muted">Bring people in:</span>
-            {[
-              { href: "/counter/poster", label: "Poster" },
-              { href: "/counter/table-tent", label: "Table tent" },
-              { href: "/counter/story", label: "Instagram story" },
-            ].map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-full bg-bg px-2.5 py-1 font-medium text-shopink transition hover:bg-lime"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
-
-          {data.branches.length > 0 ? (
-            <div className="mt-4 border-t border-line/60 pt-4">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
-                  Branch check-ins
-                </span>
-                <span className="text-[11px] text-muted">tagged by till</span>
+      <section className="overflow-hidden rounded-[20px] border border-[var(--kept-border)] bg-[var(--kept-bg)] shadow-[var(--kept-shadow-sm)] lg:grid lg:grid-cols-2 lg:divide-x lg:divide-[var(--kept-border)]">
+        <details className="group border-b border-[var(--kept-border)] lg:border-b-0">
+          <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-[var(--kept-surface)] [&::-webkit-details-marker]:hidden">
+            <div>
+              <div className="text-[16px] font-bold text-[var(--kept-ink)]">
+                See where customers join
               </div>
-              <ul className="mt-2.5 space-y-1.5">
-                {data.branches.map((branch) => (
-                  <li key={branch.id} className="flex items-center justify-between text-[12.5px]">
-                    <span className="text-shopink">{branch.name}</span>
-                    <span className="font-mono font-semibold tabular-nums text-shopink">
-                      {branch.visits} {branch.visits === 1 ? "visit" : "visits"}
-                    </span>
+              <div className="mt-0.5 text-[14px] text-[var(--kept-ink-muted)]">
+                Join sources for {data.newCards} new {data.newCards === 1 ? "card" : "cards"}
+              </div>
+            </div>
+            <span
+              aria-hidden="true"
+              className="inline-flex text-[var(--kept-ink-muted)] transition-transform group-open:rotate-180"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
+          </summary>
+
+          <div className="border-t border-[var(--kept-border)] px-5 py-5">
+            <ul className="space-y-3">
+              {data.sources.map((source) => {
+                const pct = Math.round((source.count / sourceTotal) * 100);
+                return (
+                  <li key={source.key}>
+                    <div className="flex items-baseline justify-between gap-3 text-[14px]">
+                      <span className="font-semibold text-[var(--kept-ink)]">{source.label}</span>
+                      <span className="flex items-baseline gap-2 tabular-nums">
+                        {data.newCards > 0 && source.count > 0 ? (
+                          <span className="text-[13px] text-[var(--kept-ink-muted)]">{pct}%</span>
+                        ) : null}
+                        <span className="font-bold text-[var(--kept-ink)]">{source.count}</span>
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--kept-surface)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--kept-green)]"
+                        style={{ width: `${source.count > 0 ? Math.max(4, pct) : 0}%` }}
+                      />
+                    </div>
                   </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </section>
-      </div>
+                );
+              })}
+            </ul>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-12">
-        <section className="grid gap-4 rounded-[24px] bg-surface p-5 text-shopink sm:grid-cols-[180px_minmax(0,1fr)] sm:p-6 lg:col-span-7">
-          <div className="flex flex-col items-center justify-between gap-3 rounded-[20px] bg-bg p-3.5 text-center">
-            <div className="w-full max-w-[144px] overflow-hidden rounded-[14px] bg-surface p-2 [&_svg]:h-auto [&_svg]:w-full">
-              <div dangerouslySetInnerHTML={{ __html: qr }} />
-            </div>
-            <div className="w-full space-y-1.5">
-              <div className="text-[11px] font-medium text-shopink">Customer join QR</div>
-              <div className="grid grid-cols-1 gap-1.5">
-                <ShareButton url={joinUrl} />
+            {data.branches.length > 0 ? (
+              <div className="mt-5 border-t border-[var(--kept-border)] pt-4">
+                <div className="text-[13px] font-bold text-[var(--kept-ink)]">Branch check-ins</div>
+                <ul className="mt-2 space-y-1.5">
+                  {data.branches.map((branch) => (
+                    <li key={branch.id} className="flex items-center justify-between text-[14px]">
+                      <span className="text-[var(--kept-ink)]">{branch.name}</span>
+                      <span className="font-mono font-bold tabular-nums text-[var(--kept-ink)]">
+                        {branch.visits} {branch.visits === 1 ? "visit" : "visits"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--kept-border)] pt-4">
+              <span className="mr-1 text-[13px] font-semibold text-[var(--kept-ink-muted)]">
+                Bring people in:
+              </span>
+              {[
+                { href: "/counter/poster", label: "Poster" },
+                { href: "/counter/table-tent", label: "Table tent" },
+                { href: "/counter/story", label: "Instagram story" },
+              ].map((link) => (
                 <Link
-                  href={`/join/${shop.slug}`}
-                  target="_blank"
-                  className="inline-flex min-h-9 items-center justify-center rounded-full border border-shopink/12 bg-surface px-3 text-[11.5px] font-medium text-shopink transition hover:bg-sandstone"
+                  key={link.href}
+                  href={link.href}
+                  className="inline-flex min-h-[38px] items-center rounded-full border border-[var(--kept-border)] bg-[var(--kept-surface)] px-3.5 text-[13px] font-bold text-[var(--kept-ink)] transition hover:bg-[var(--kept-green-soft)]"
                 >
-                  Open join page ↗
+                  {link.label}
                 </Link>
+              ))}
+            </div>
+          </div>
+        </details>
+
+        <details className="group">
+          <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-[var(--kept-surface)] [&::-webkit-details-marker]:hidden">
+            <div>
+              <div className="text-[16px] font-bold text-[var(--kept-ink)]">
+                See joining to regulars
+              </div>
+              <div className="mt-0.5 text-[14px] text-[var(--kept-ink-muted)]">
+                {data.funnel.joined} joined · {data.funnel.secondVisit} came back · {data.funnel.regular} regulars · {data.funnel.rewarded} rewarded
               </div>
             </div>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="font-display text-[18px] font-medium tracking-[-0.03em]">
-                Live card preview
-              </h2>
-              <Link href="/counter/design" className="text-[11.5px] text-muted transition hover:text-shopink">
-                Edit look →
-              </Link>
-            </div>
-            <PassPreview shop={shop} latest={latest} />
-          </div>
-        </section>
-
-        <section className="rounded-[24px] bg-surface p-5 sm:p-6 lg:col-span-5">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-display text-[18px] font-medium tracking-[-0.03em] text-shopink">
-              Manage your shop
-            </h2>
-            <span className="text-[11px] text-muted">Quick actions</span>
-          </div>
-          <div className="mt-3.5 grid gap-2 sm:grid-cols-2">
-            {OWNER_ACTIONS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="group rounded-[16px] border border-shopink/8 bg-bg/60 p-3 transition hover:border-shopink/25 hover:bg-bg"
+            <span
+              aria-hidden="true"
+              className="inline-flex text-[var(--kept-ink-muted)] transition-transform group-open:rotate-180"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-shopink">
-                  <span>{item.title}</span>
-                  <span aria-hidden="true" className="text-muted transition group-hover:translate-x-0.5 group-hover:text-shopink">
-                    →
-                  </span>
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
+          </summary>
+
+          <div className="space-y-5 border-t border-[var(--kept-border)] px-5 py-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[14px] font-bold text-[var(--kept-ink)]">
+                Retention funnel &amp; revenue
+              </div>
+              {data.avgVisitCents > 0 ? (
+                <span className="kept-badge kept-badge-success">
+                  Est. {data.days}-day value: {money(data.estimatedRevenueCents)} (@{" "}
+                  {money(data.avgVisitCents)}/visit)
+                </span>
+              ) : (
+                <Link
+                  href="/counter/shop"
+                  className="text-[13px] font-bold text-[var(--kept-ink)] underline"
+                >
+                  Set avg ticket spend →
+                </Link>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {[
+                { label: "Joined", value: data.funnel.joined, base: data.funnel.joined },
+                { label: "2nd visit", value: data.funnel.secondVisit, base: data.funnel.joined },
+                { label: "Regulars (4+)", value: data.funnel.regular, base: data.funnel.joined },
+                { label: "Rewarded", value: data.funnel.rewarded, base: data.funnel.joined },
+              ].map((stage, idx) => {
+                const pct = stage.base > 0 ? Math.round((stage.value / stage.base) * 100) : 0;
+                return (
+                  <div
+                    key={stage.label}
+                    className="rounded-[14px] border border-[var(--kept-border)] bg-[var(--kept-surface)] p-3"
+                  >
+                    <div className="flex items-center justify-between font-mono text-[11px] text-[var(--kept-ink-muted)]">
+                      <span>0{idx + 1}</span>
+                      <span>{pct}%</span>
+                    </div>
+                    <div className="mt-1 text-[22px] font-extrabold tabular-nums text-[var(--kept-ink)]">
+                      {stage.value}
+                    </div>
+                    <div className="mt-0.5 text-[12px] font-semibold text-[var(--kept-ink-muted)]">
+                      {stage.label}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
+              <div className="flex flex-col items-center gap-2 rounded-[16px] border border-[var(--kept-border)] bg-[var(--kept-surface)] p-3 text-center">
+                <div className="w-full max-w-[116px] rounded-[12px] bg-white p-2 text-[var(--kept-ink)] shadow-sm [&_svg]:h-auto [&_svg]:w-full">
+                  <div dangerouslySetInnerHTML={{ __html: qr }} />
                 </div>
-                <p className="mt-0.5 text-[11px] leading-snug text-muted">{item.note}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      </div>
+                <ShareButton
+                  url={joinUrl}
+                  defaultLabel="Share join link"
+                  className="kept-btn kept-btn-secondary kept-btn-sm w-full"
+                />
+              </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="rounded-[24px] bg-surface p-5 sm:p-6">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-display text-[18px] font-medium tracking-[-0.03em]">New cards</h2>
-            <Link href="/counter/customers" className="text-[11.5px] font-medium text-muted transition hover:text-shopink">
-              See all →
-            </Link>
-          </div>
-          {data.recentJoins.length === 0 ? (
-            <p className="mt-3 text-[12.5px] text-muted">No new card in this time.</p>
-          ) : (
-            <ul className="mt-3 divide-y divide-line/60">
-              {data.recentJoins.map((join) => (
-                <li key={join.code} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-[13px] font-medium text-shopink">{join.name}</span>
-                    <span className="rounded-full bg-bg px-2 py-0.5 font-mono text-[10.5px] text-muted">
-                      {join.code}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-[11px] text-muted">
-                    {join.sourceLabel} · {dateLabel(join.createdMs, shop.timezone)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+              <div className="flex flex-col gap-2">
+                <PassPreview shop={shop} latest={latest} />
+              </div>
+            </div>
 
-        <section className="rounded-[24px] bg-surface p-5 sm:p-6">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-display text-[18px] font-medium tracking-[-0.03em]">Rewards handed over</h2>
-            <Link href="/counter/marketing" className="text-[11.5px] font-medium text-muted transition hover:text-shopink">
-              Marketing →
-            </Link>
-          </div>
-          {data.recentRewards.length === 0 ? (
-            <p className="mt-3 text-[12.5px] text-muted">No reward in this time.</p>
-          ) : (
-            <ul className="mt-3 divide-y divide-line/60">
-              {data.recentRewards.map((reward) => (
-                <li key={`${reward.code}-${reward.redeemedMs}`} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-[13px] font-medium text-shopink">{reward.name}</span>
-                    <span className="rounded-full bg-bg px-2 py-0.5 font-mono text-[10.5px] text-muted">
-                      {reward.code}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-[11px] text-muted">
-                    {reward.reward} · {dateLabel(reward.redeemedMs, shop.timezone)}
-                  </span>
-                </li>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {OWNER_ACTIONS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="rounded-[14px] border border-[var(--kept-border)] bg-[var(--kept-surface)] p-3 transition hover:border-[var(--kept-border-strong)]"
+                >
+                  <div className="flex items-center justify-between text-[14px] font-bold text-[var(--kept-ink)]">
+                    <span>{item.title}</span>
+                    <span aria-hidden="true">→</span>
+                  </div>
+                  <p className="m-0 mt-0.5 text-[12px] text-[var(--kept-ink-muted)]">{item.note}</p>
+                </Link>
               ))}
-            </ul>
-          )}
-        </section>
-      </div>
-    </>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
   );
 }
