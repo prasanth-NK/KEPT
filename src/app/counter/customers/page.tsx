@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { ensureSeed } from "@/lib/seed";
-import { listCustomers } from "@/lib/shops";
+import { countCustomers, listCustomers } from "@/lib/shops";
 import { optedInCustomerCount } from "@/lib/marketing-consent";
 import { money } from "@/lib/money";
 import CounterPageHeader from "@/components/counter/CounterPageHeader";
+import DeleteCustomerButton from "@/components/counter/DeleteCustomerButton";
 
 export const dynamic = "force-dynamic";
 
@@ -19,19 +20,25 @@ export default async function CustomersPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   await ensureSeed();
-  const { shop } = await requireStaff();
+  const { shop, staff } = await requireStaff();
+  const canDelete = staff.role === "owner" || staff.role === "manager";
   const query = (await searchParams).q?.trim() ?? "";
-  const [customers, optedInCount] = await Promise.all([
+  const [totalCount, customers, optedInCount] = await Promise.all([
+    countCustomers(shop.id, query),
     listCustomers(shop.id, query),
     optedInCustomerCount(shop.id),
   ]);
+  const description =
+    totalCount > customers.length
+      ? `${totalCount} ${query ? "matches" : "cards"} in this shop (showing newest ${customers.length}; CSV export downloads all) · ${optedInCount} opted in to messages.`
+      : `${totalCount} ${query ? (totalCount === 1 ? "match" : "matches") : totalCount === 1 ? "card" : "cards"} in this shop · ${optedInCount} opted in to messages.`;
 
   return (
     <>
       <CounterPageHeader
         eyebrow="Customers"
         title="Customers"
-        description={`${customers.length} ${query ? "match" : customers.length === 1 ? "card" : "cards"} in this shop · ${optedInCount} opted in to messages.`}
+        description={description}
       >
         <div className="flex flex-wrap items-center gap-2">
           <a
@@ -163,6 +170,9 @@ export default async function CustomersPage({
                     >
                       Code
                     </Link>
+                  ) : null}
+                  {canDelete ? (
+                    <DeleteCustomerButton serial={customer.serial} memberName={customer.memberName} />
                   ) : null}
                 </div>
               </li>
