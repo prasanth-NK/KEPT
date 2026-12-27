@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { optedInCustomerCount } from "./marketing-consent";
 import { shopDashboard } from "./dashboard";
 import { activeCampaign, progressOf, type CampaignProgress } from "./messages/campaigns";
 import type { Shop } from "./shops";
@@ -8,6 +9,7 @@ const RETURN_WINDOW_MS = 7 * 86_400_000;
 
 export type WalletReach = {
   cards: number;
+  optedInCards: number;
   walletCards: number;
   walletDevices: number;
 };
@@ -93,7 +95,7 @@ export async function marketingData(shop: Shop, now = Date.now()): Promise<Marke
   const dashboard = await shopDashboard(shop, DAYS, now);
   const pg = await db();
 
-  const [reachResult, messagesResult, offerUsesResult, activeResult, sending, promotionsResult] =
+  const [reachResult, optedInCards, messagesResult, offerUsesResult, activeResult, sending, promotionsResult] =
     await Promise.all([
       pg.query<ReachRow>(
         `select count(distinct c.serial)::int as cards,
@@ -104,6 +106,7 @@ export async function marketingData(shop: Shop, now = Date.now()): Promise<Marke
           where c.shop_id = $1`,
         [shop.id],
       ),
+      optedInCustomerCount(shop.id),
       pg.query<{ n: number }>(
         `select count(distinct serial)::int as n
            from message_sends
@@ -179,6 +182,7 @@ export async function marketingData(shop: Shop, now = Date.now()): Promise<Marke
     sinceMs: dashboard.sinceMs,
     reach: {
       cards: count(reachRow?.cards),
+      optedInCards,
       walletCards: count(reachRow?.wallet_cards),
       walletDevices: count(reachRow?.wallet_devices),
     },

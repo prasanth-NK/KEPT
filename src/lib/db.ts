@@ -450,6 +450,42 @@ create index if not exists sessions_expiry_idx on sessions (expires_ms);
 create index if not exists stamps_shop_idx on stamps (shop_id, created_ms desc);
 create unique index if not exists cards_shop_code_idx on cards (shop_id, member_code);
 
+-- Outbound shop webhooks run as claimable jobs so restarts do not lose events.
+alter table webhook_deliveries
+  add column if not exists status text not null default 'sent'
+    check (status in ('pending', 'sending', 'sent', 'failed'));
+alter table webhook_deliveries
+  add column if not exists payload jsonb not null default '{}'::jsonb;
+alter table webhook_deliveries
+  add column if not exists attempts integer not null default 0;
+alter table webhook_deliveries
+  add column if not exists next_try_ms double precision;
+alter table webhook_deliveries
+  add column if not exists sending_ms double precision;
+alter table webhook_deliveries
+  add column if not exists sent_ms double precision;
+create index if not exists webhook_deliveries_due_idx
+  on webhook_deliveries (status, next_try_ms);
+
+-- Customer marketing choice, consent history, and silent pass update flag.
+alter table cards add column if not exists marketing_opt_in_ms bigint;
+alter table cards add column if not exists silent_update boolean not null default false;
+
+create table if not exists marketing_consent_events (
+  id text primary key,
+  shop_id text not null references shops(id) on delete cascade,
+  card_serial text not null references cards(serial) on delete cascade,
+  opted_in boolean not null,
+  changed_ms bigint not null,
+  source text not null check (source in ('join_form', 'card_page')),
+  wording_version text not null
+);
+
+create index if not exists marketing_consent_events_card_idx
+  on marketing_consent_events (card_serial, changed_ms desc);
+create index if not exists marketing_consent_events_shop_idx
+  on marketing_consent_events (shop_id, changed_ms desc);
+
 -- Google Wallet sync state, retry queue, and 24-hour alert cap tracking.
 alter table cards add column if not exists google_saved_ms double precision;
 alter table cards add column if not exists google_synced_version integer not null default 0;
