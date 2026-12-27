@@ -23,6 +23,9 @@ function filterFor(
     case "near":
       return {
         where: `shop_id = $1
+          and coalesce(card_type, 'stamps') in ('stamps', 'spin')
+          and (content->>'stampsNeeded')::int > 0
+          and (content->>'stamps')::int >= 0
           and ${MARKETING_OPT_IN_SQL}
           and (content->>'stamps')::int < (content->>'stampsNeeded')::int
           and ((content->>'stampsNeeded')::int - (content->>'stamps')::int) <= 2`,

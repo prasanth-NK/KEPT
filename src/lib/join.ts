@@ -155,7 +155,11 @@ export async function createJoinCard(
 
     const pg = await db();
     try {
-      const card = await pg.transaction(async (tx) => {
+      const outcome = await pg.transaction(async (tx): Promise<{ paused: true } | { card: CardRow | null }> => {
+        await tx.query("select id from shops where id = $1 for update", [shop.id]);
+        const currentAllowance = await allowanceFor(shop.id, tx);
+        if (currentAllowance.paused) return { paused: true };
+
         const res = await tx.query<CardRow>(
           `insert into cards
              (serial, pass_type, version, auth_token, content, updated_ms, shop_id, member_code, code_secret, code_token, created_ms,
@@ -182,7 +186,7 @@ export async function createJoinCard(
         );
 
         const inserted = res.rows[0];
-        if (!inserted) return null;
+        if (!inserted) return { card: null };
 
         if (marketingOptIn) {
           await insertMarketingConsentEvent(tx, {
@@ -193,14 +197,17 @@ export async function createJoinCard(
             source: "join_form",
           });
         }
-        return inserted;
+        return { card: inserted };
       });
 
+      if ("paused" in outcome) throw new Error("shop-paused");
+      const card = outcome.card;
       if (card) {
         await logEvent("join", `${firstName} joined with card ${memberCode}`, serial);
         return card;
       }
     } catch (error) {
+      if (error instanceof Error && error.message === "shop-paused") throw error;
       // A member code is unique inside a shop. Rare, but take a new one.
       if (!/duplicate|unique/i.test(String(error))) throw error;
     }
@@ -318,13 +325,21 @@ export async function joinShop(input: {
   }
 
   // A real friend link wins over the printed QR. The card remembers where it came from.
-  const card = await createJoinCard(
-    input.shop,
-    firstName,
-    birthday,
-    referrer ? "friend" : normaliseJoinSource(input.src),
-    marketingOptIn,
-  );
+  let card: CardRow;
+  try {
+    card = await createJoinCard(
+      input.shop,
+      firstName,
+      birthday,
+      referrer ? "friend" : normaliseJoinSource(input.src),
+      marketingOptIn,
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message === "shop-paused") {
+      return { ok: false, error: "This shop is not taking new cards right now." };
+    }
+    throw error;
+  }
 
   if (referralsOpen && ref && referrer && referrer.serial !== card.serial) {
     try {
