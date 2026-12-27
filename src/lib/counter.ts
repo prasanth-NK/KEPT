@@ -30,7 +30,7 @@ import {
   usePackVisit,
 } from "./repo";
 import { centsFromText, money, membershipPlan, packPlan } from "./cards/wallet";
-import { take } from "./rate-limit";
+import { retryAfterFor, take } from "./rate-limit";
 import { findCardByMemberCode, isDoubleStampsActive, normaliseMemberCode, syncShopToCards, type ShopLocation } from "./shops";
 import type { Shop } from "./shops";
 import { emitShopWebhook } from "./webhooks";
@@ -336,24 +336,12 @@ function walletSerialFromScan(raw: string): string | null {
   return WALLET_SERIAL.test(value) ? value : null;
 }
 
-/** Staff members who ran out of failed wallet-serial scans, and when they may try again. */
-const serialScanBlockedUntil = new Map<string, number>();
-
-function serialScanRetryAfter(staffId: string, now: number): number {
-  const until = serialScanBlockedUntil.get(staffId) ?? 0;
-  if (until > now) return Math.ceil((until - now) / 1000);
-  serialScanBlockedUntil.delete(staffId);
-  return 0;
+async function serialScanRetryAfter(staffId: string, now: number): Promise<number> {
+  return retryAfterFor("counter-serial-scan:" + staffId, SERIAL_SCAN_FAIL_LIMIT, now);
 }
 
-function noteSerialScanFailure(staffId: string, now: number): void {
-  const verdict = take("counter-serial-scan:" + staffId, SERIAL_SCAN_FAIL_LIMIT, SERIAL_SCAN_FAIL_WINDOW_MS, now);
-  if (!verdict.ok) {
-    if (serialScanBlockedUntil.size > 1000) {
-      for (const [key, until] of serialScanBlockedUntil) if (until <= now) serialScanBlockedUntil.delete(key);
-    }
-    serialScanBlockedUntil.set(staffId, now + verdict.retryAfter * 1000);
-  }
+async function noteSerialScanFailure(staffId: string, now: number): Promise<void> {
+  await take("counter-serial-scan:" + staffId, SERIAL_SCAN_FAIL_LIMIT, SERIAL_SCAN_FAIL_WINDOW_MS, now);
 }
 
 /**
@@ -371,7 +359,7 @@ async function stampByWalletSerial(input: {
 }): Promise<CounterState> {
   const staffId = input.session.staff.id;
   const now = Date.now();
-  const retry = serialScanRetryAfter(staffId, now);
+  const retry = await serialScanRetryAfter(staffId, now);
   if (retry > 0) {
     const minutes = Math.max(1, Math.ceil(retry / 60));
     return fail(
@@ -384,7 +372,7 @@ async function stampByWalletSerial(input: {
 
   const card = await getCard(input.serial);
   if (!card || card.shop_id !== input.session.shop.id) {
-    noteSerialScanFailure(staffId, now);
+    await noteSerialScanFailure(staffId, now);
     return fail("We can't find that card at this shop. Check it's the right card.");
   }
   if (!card.code_secret) return fail("This card has no code secret. Rebuild the card.");
