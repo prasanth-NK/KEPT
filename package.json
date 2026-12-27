@@ -27,6 +27,8 @@
     "check:flow": "node scripts/check-flow.mjs",
     "check:emails": "node scripts/check-emails.mjs",
     "check:marketing": "node scripts/check-marketing.mjs",
+    "check:settings-save": "node scripts/check-settings-save.mjs",
+    "check:counter-rules": "node scripts/check-counter-rules.mjs",
     "check:uptime": "node scripts/check-uptime.mjs",
     "check:email-dns": "node scripts/check-email-dns.mjs",
     "check:timezone": "node scripts/check-timezone.mjs",
