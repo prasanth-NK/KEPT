@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { cleanupDesignRequests } from "@/lib/design-request";
+import { runDueGoogleSyncs } from "@/lib/wallet/google-sync";
 import { runDueWebhookJobs } from "@/lib/webhooks";
 import { runAutomations, type AutomationResult } from "./automation";
 import { runDueCampaigns } from "./campaigns";
@@ -64,6 +65,7 @@ export async function runScheduledJobs(
       respectQuietHours: options.respectQuietHours ?? true,
     });
     const webhooks = await runDueWebhookJobs(now);
+    await runDueGoogleSyncs(now);
 
     if (!state.__keptDesignCleanupMs || now - state.__keptDesignCleanupMs > 86_400_000) {
       state.__keptDesignCleanupMs = now;
