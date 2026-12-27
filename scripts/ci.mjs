@@ -45,6 +45,8 @@ const serverChecks = [
   "check:allowance",
   "check:flow",
   "check:marketing",
+  "check:settings-save",
+  "check:counter-rules",
 ];
 
 const results = [];

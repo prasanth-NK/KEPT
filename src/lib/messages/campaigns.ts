@@ -342,6 +342,14 @@ export async function runCampaign(id: string): Promise<void> {
               Date.now(),
               "The card reached its weekly message limit.",
             );
+          } else if (result === "opted_out") {
+            await markDelivery(
+              id,
+              row.serial,
+              "skipped",
+              Date.now(),
+              "The member has not opted in to marketing messages.",
+            );
           } else {
             await markDelivery(
               id,
