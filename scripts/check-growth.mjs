@@ -43,11 +43,11 @@ async function growth() {
   return json(await fetch(`${base}/api/demo/growth`));
 }
 
-async function join(name, ref) {
+async function join(name, ref, marketingOptIn = false) {
   const response = await fetch(`${base}/api/demo/join`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name, ref }),
+    body: JSON.stringify({ name, ref, marketingOptIn }),
   });
   return { status: response.status, body: await json(response) };
 }
@@ -145,7 +145,7 @@ try {
 
   // 2 and 3. Review: enough visits, then a 5-star rating.
   const makeVisitedCard = async (name) => {
-    const joined = await join(name);
+    const joined = await join(name, undefined, true);
     if (!joined.body.serial) throw new Error(joined.body.error || "join failed");
     await fetch(`${base}/api/demo/set-visits`, {
       method: "POST",

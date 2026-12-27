@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { joinAction } from "@/app/join/actions";
+import { Alert } from "@/components/ui/Alert";
 import type { CardKind } from "@/lib/cards/kind";
 import type { JoinState } from "@/lib/forms";
+import { MARKETING_CONSENT } from "@/lib/marketing-consent-shared";
 
 const KIND_WORD: Record<CardKind, string> = {
   stamps: "card",
@@ -35,11 +38,13 @@ const MONTHS = [
 
 export default function JoinForm({
   slug,
+  shopName,
   refCode,
   source = "direct",
   kind = "stamps",
 }: {
   slug: string;
+  shopName: string;
   refCode?: string;
   source?: string;
   kind?: CardKind;
@@ -49,7 +54,7 @@ export default function JoinForm({
   const [state, action, pending] = useActionState(joinAction, initial);
 
   return (
-    <form action={action}>
+    <form action={action} className="space-y-4">
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="startedAt" value={startedAt} />
       <div aria-hidden="true" className="absolute left-[-9999px] top-auto h-px w-px overflow-hidden">
@@ -61,36 +66,37 @@ export default function JoinForm({
       <input type="hidden" name="src" value={source} />
       {refCode ? <input type="hidden" name="ref" value={refCode} /> : null}
 
-      <label className="block">
-        <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
+      <div>
+        <label htmlFor="join-first-name" className="kept-field-label">
           Your first name
-        </span>
+        </label>
         <input
+          id="join-first-name"
           name="name"
           required
           maxLength={30}
           autoComplete="given-name"
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "join-error" : undefined}
-          placeholder="Ana"
-          className="mt-1.5 w-full rounded-[12px] border border-shopink/20 bg-wall/70 px-3.5 py-3 text-[16px] text-shopink outline-none transition placeholder:text-quiet/65 focus:border-shopink focus:bg-sheet"
+          placeholder="Hannah"
+          className={`kept-input ${state.error ? "kept-input-error" : ""}`}
         />
-      </label>
+      </div>
 
       {kind !== "stamps" ? null : (
-        <div className="mt-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
-              Birthday (optional)
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-[14px] font-semibold text-[var(--kept-ink)]">
+              Birthday <span className="font-normal text-[var(--kept-ink-muted)]">(optional)</span>
             </span>
-            <span className="text-[11px] text-quiet">A gift stamp on the day</span>
+            <span className="text-[13px] text-[var(--kept-ink-muted)]">A gift stamp on the day</span>
           </div>
-          <div className="mt-1.5 grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <select
               name="birthMonth"
               defaultValue=""
               aria-label="Birthday month"
-              className="w-full rounded-[12px] border border-shopink/20 bg-wall/70 px-3 py-2.5 text-[13.5px] text-shopink outline-none focus:border-shopink focus:bg-sheet"
+              className="kept-input"
             >
               <option value="">Month</option>
               {MONTHS.map((month, index) => (
@@ -103,7 +109,7 @@ export default function JoinForm({
               name="birthDay"
               defaultValue=""
               aria-label="Birthday day"
-              className="w-full rounded-[12px] border border-shopink/20 bg-wall/70 px-3 py-2.5 text-[13.5px] text-shopink outline-none focus:border-shopink focus:bg-sheet"
+              className="kept-input"
             >
               <option value="">Day</option>
               {Array.from({ length: 31 }, (_, index) => (
@@ -116,23 +122,44 @@ export default function JoinForm({
         </div>
       )}
 
+      <div className="mt-4 rounded-[14px] border border-shopink/12 bg-wall/50 px-3.5 py-3">
+        <label className="flex cursor-pointer items-start gap-2.5 text-[12.5px] leading-relaxed text-shopink">
+          <input
+            type="checkbox"
+            name="marketingOptIn"
+            value="1"
+            defaultChecked={false}
+            className="mt-1 h-4 w-4 shrink-0 rounded border-shopink/30 accent-shopink"
+          />
+          <span>
+            {MARKETING_CONSENT.label(shopName)}{" "}
+            <Link
+              href="/privacy"
+              className="whitespace-nowrap text-[12px] text-quiet underline decoration-shopink/30 underline-offset-2 hover:text-shopink"
+            >
+              Privacy policy
+            </Link>
+          </span>
+        </label>
+      </div>
+
       {state.error ? (
-        <p id="join-error" role="alert" className="mt-3 text-[12.5px] leading-relaxed text-danger">
-          {state.error}
-        </p>
+        <Alert variant="error">
+          <span id="join-error">{state.error}</span>
+        </Alert>
       ) : null}
 
       <button
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        className="press mt-4 w-full rounded-full bg-lime px-4 py-3.5 text-[14.5px] font-semibold text-shopink transition hover:bg-accent-hover disabled:opacity-50"
+        className="kept-btn kept-btn-primary kept-btn-lg w-full"
       >
         {pending ? `Making your ${word}…` : `Get my ${word}`}
       </button>
 
-      <p className="mt-3 text-center text-[11.5px] leading-relaxed text-quiet">
-        No app. No account. One field.
+      <p className="m-0 text-center text-[13px] text-[var(--kept-ink-muted)]">
+        No app. No account.
       </p>
     </form>
   );
