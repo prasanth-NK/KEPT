@@ -466,6 +466,25 @@ alter table webhook_deliveries
   add column if not exists sent_ms double precision;
 create index if not exists webhook_deliveries_due_idx
   on webhook_deliveries (status, next_try_ms);
+
+-- Customer marketing choice, consent history, and silent pass update flag.
+alter table cards add column if not exists marketing_opt_in_ms bigint;
+alter table cards add column if not exists silent_update boolean not null default false;
+
+create table if not exists marketing_consent_events (
+  id text primary key,
+  shop_id text not null references shops(id) on delete cascade,
+  card_serial text not null references cards(serial) on delete cascade,
+  opted_in boolean not null,
+  changed_ms bigint not null,
+  source text not null check (source in ('join_form', 'card_page')),
+  wording_version text not null
+);
+
+create index if not exists marketing_consent_events_card_idx
+  on marketing_consent_events (card_serial, changed_ms desc);
+create index if not exists marketing_consent_events_shop_idx
+  on marketing_consent_events (shop_id, changed_ms desc);
 `;
 
 /** The pool or a transaction. Both can run a query. */

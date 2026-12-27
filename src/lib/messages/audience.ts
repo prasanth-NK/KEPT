@@ -1,11 +1,13 @@
 import { db } from "@/lib/db";
+import { MARKETING_OPT_IN_SQL } from "@/lib/marketing-consent";
 import type { Audience } from "./audience-labels";
 
 export { AUDIENCES, audienceLabel, isAudience, type Audience } from "./audience-labels";
 
 /**
- * One filter for the send and the count, so the two cannot drift. The strings
- * are constants; the only values are bound parameters.
+ * One filter for the send and the count, so the two cannot drift. Every
+ * marketing audience includes only opted-in members via the shared rule.
+ * The strings are constants; the only values are bound parameters.
  */
 function filterFor(
   shopId: string,
@@ -14,21 +16,25 @@ function filterFor(
 ): { where: string; params: (string | number)[] } {
   switch (audience) {
     case "regulars":
-      return { where: "shop_id = $1 and visits >= 4", params: [shopId] };
+      return {
+        where: `shop_id = $1 and ${MARKETING_OPT_IN_SQL} and visits >= 4`,
+        params: [shopId],
+      };
     case "near":
       return {
         where: `shop_id = $1
+          and ${MARKETING_OPT_IN_SQL}
           and (content->>'stamps')::int < (content->>'stampsNeeded')::int
           and ((content->>'stampsNeeded')::int - (content->>'stamps')::int) <= 2`,
         params: [shopId],
       };
     case "lapsed":
       return {
-        where: "shop_id = $1 and coalesce(nullif(last_stamp_ms, 0), created_ms, updated_ms) < $2",
+        where: `shop_id = $1 and ${MARKETING_OPT_IN_SQL} and coalesce(nullif(last_stamp_ms, 0), created_ms, updated_ms) < $2`,
         params: [shopId, now - 30 * 86_400_000],
       };
     default:
-      return { where: "shop_id = $1", params: [shopId] };
+      return { where: `shop_id = $1 and ${MARKETING_OPT_IN_SQL}`, params: [shopId] };
   }
 }
 
