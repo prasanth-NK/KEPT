@@ -71,7 +71,9 @@ export async function allowanceFor(
     const end = row?.current_period_end_ms ?? 0;
     const grace = Math.max(row?.grace_until_ms ?? 0, end);
     const live = status === "active" || status === "cancelled" || status === "past_due";
-    if (!live || now > grace) reason = "plan_inactive";
+    const missingPeriodEndWhileActive =
+      status === "active" && !row?.current_period_end_ms && !row?.grace_until_ms;
+    if (!live || (!missingPeriodEndWhileActive && now > grace)) reason = "plan_inactive";
   }
 
   if (plan === "free" && used >= FREE_VISITS) reason = "allowance_used";

@@ -449,6 +449,173 @@ create index if not exists staff_shop_idx on staff (shop_id);
 create index if not exists sessions_expiry_idx on sessions (expires_ms);
 create index if not exists stamps_shop_idx on stamps (shop_id, created_ms desc);
 create unique index if not exists cards_shop_code_idx on cards (shop_id, member_code);
+-- Outbound shop webhooks run as claimable jobs so restarts do not lose events.
+alter table webhook_deliveries
+  add column if not exists status text not null default 'sent'
+    check (status in ('pending', 'sending', 'sent', 'failed'));
+alter table webhook_deliveries
+  add column if not exists payload jsonb not null default '{}'::jsonb;
+alter table webhook_deliveries
+  add column if not exists attempts integer not null default 0;
+alter table webhook_deliveries
+  add column if not exists next_try_ms double precision;
+alter table webhook_deliveries
+  add column if not exists sending_ms double precision;
+alter table webhook_deliveries
+  add column if not exists sent_ms double precision;
+create index if not exists webhook_deliveries_due_idx
+  on webhook_deliveries (status, next_try_ms);
+
+-- Customer marketing choice, consent history, and silent pass update flag.
+alter table cards add column if not exists marketing_opt_in_ms bigint;
+alter table cards add column if not exists silent_update boolean not null default false;
+
+create table if not exists marketing_consent_events (
+  id text primary key,
+  shop_id text not null references shops(id) on delete cascade,
+  card_serial text not null references cards(serial) on delete cascade,
+  opted_in boolean not null,
+  changed_ms bigint not null,
+  source text not null check (source in ('join_form', 'card_page')),
+  wording_version text not null
+);
+
+create index if not exists marketing_consent_events_card_idx
+  on marketing_consent_events (card_serial, changed_ms desc);
+create index if not exists marketing_consent_events_shop_idx
+  on marketing_consent_events (shop_id, changed_ms desc);
+
+-- Google Wallet sync state, retry queue, and 24-hour alert cap tracking.
+alter table cards add column if not exists google_saved_ms double precision;
+alter table cards add column if not exists google_synced_version integer not null default 0;
+
+create table if not exists google_sync_jobs (
+  card_serial text primary key references cards(serial) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'sending', 'sent', 'failed')),
+  attempts integer not null default 0,
+  notify boolean not null default false,
+  notification_header text,
+  notification_body text,
+  next_try_ms double precision,
+  sending_ms double precision,
+  last_error text,
+  updated_ms double precision not null
+);
+
+create index if not exists google_sync_jobs_due_idx
+  on google_sync_jobs (status, next_try_ms);
+
+create table if not exists google_wallet_alerts (
+  id text primary key,
+  card_serial text not null references cards(serial) on delete cascade,
+  sent_ms double precision not null
+);
+
+create index if not exists google_wallet_alerts_serial_idx
+  on google_wallet_alerts (card_serial, sent_ms desc);
+
+-- Shared fixed-window buckets and login lockouts across server processes.
+create table if not exists rate_limits (
+  bucket_key text primary key,
+  count integer not null default 1,
+  reset_ms double precision not null
+);
+
+create index if not exists rate_limits_reset_idx
+  on rate_limits (reset_ms);
+
+-- Idempotency keys for charges, memberships, visit packs, and top-ups.
+create table if not exists wallet_requests (
+  request_key text primary key,
+  shop_id text not null references shops(id) on delete cascade,
+  card_serial text not null references cards(serial) on delete cascade,
+  intent text not null,
+  response jsonb,
+  created_ms double precision not null
+);
+
+create index if not exists wallet_requests_created_idx
+  on wallet_requests (created_ms);
+
+create index if not exists stamps_card_created_idx on stamps (card_serial, created_ms desc);
+create index if not exists webhook_deliveries_shop_created_idx on webhook_deliveries (shop_id, created_ms desc);
+create index if not exists sessions_staff_idx on sessions (staff_id);
+create index if not exists shop_billing_customer_idx on shop_billing (customer_id) where customer_id is not null;
+create index if not exists redemptions_card_idx on redemptions (card_serial, redeemed_ms desc);
+create index if not exists stamps_location_idx on stamps (location_id) where location_id is not null;
+create index if not exists billing_events_created_idx on billing_events (created_ms desc);
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'cards_shop_id_fkey') then
+    alter table cards add constraint cards_shop_id_fkey
+      foreign key (shop_id) references shops(id) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'stamps_shop_id_fkey') then
+    alter table stamps add constraint stamps_shop_id_fkey
+      foreign key (shop_id) references shops(id) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'stamps_card_serial_fkey') then
+    alter table stamps add constraint stamps_card_serial_fkey
+      foreign key (card_serial) references cards(serial) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'stamps_staff_id_fkey') then
+    alter table stamps add constraint stamps_staff_id_fkey
+      foreign key (staff_id) references staff(id) on delete set null;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'stamps_location_id_fkey') then
+    alter table stamps add constraint stamps_location_id_fkey
+      foreign key (location_id) references locations(id) on delete set null;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'message_sends_shop_id_fkey') then
+    alter table message_sends add constraint message_sends_shop_id_fkey
+      foreign key (shop_id) references shops(id) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'message_sends_campaign_id_fkey') then
+    alter table message_sends add constraint message_sends_campaign_id_fkey
+      foreign key (campaign_id) references campaigns(id) on delete set null;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'message_sends_serial_fkey') then
+    alter table message_sends add constraint message_sends_serial_fkey
+      foreign key (serial) references cards(serial) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'campaign_deliveries_serial_fkey') then
+    alter table campaign_deliveries add constraint campaign_deliveries_serial_fkey
+      foreign key (serial) references cards(serial) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'registrations_card_serial_fkey') then
+    alter table registrations add constraint registrations_card_serial_fkey
+      foreign key (card_serial) references cards(serial) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'rendered_serial_fkey') then
+    alter table rendered add constraint rendered_serial_fkey
+      foreign key (serial) references cards(serial) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'redemptions_staff_id_fkey') then
+    alter table redemptions add constraint redemptions_staff_id_fkey
+      foreign key (staff_id) references staff(id) on delete set null;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'campaigns_staff_id_fkey') then
+    alter table campaigns add constraint campaigns_staff_id_fkey
+      foreign key (staff_id) references staff(id) on delete set null;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'offers_created_by_fkey') then
+    alter table offers add constraint offers_created_by_fkey
+      foreign key (created_by) references staff(id) on delete set null;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'offer_claims_used_by_fkey') then
+    alter table offer_claims add constraint offer_claims_used_by_fkey
+      foreign key (used_by) references staff(id) on delete set null;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'staff_invited_by_fkey') then
+    alter table staff add constraint staff_invited_by_fkey
+      foreign key (invited_by) references staff(id) on delete set null;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'billing_events_shop_id_fkey') then
+    alter table billing_events add constraint billing_events_shop_id_fkey
+      foreign key (shop_id) references shops(id) on delete set null;
+  end if;
+end $$;
 `;
 
 /** The pool or a transaction. Both can run a query. */
@@ -512,18 +679,35 @@ function wrapPgPool(pool: Pool): Database {
   };
 }
 
+function attachPoolLifecycle(pool: Pool, label: string) {
+  pool.on("error", (error) => {
+    console.error(`postgres pool error (${label}):`, error);
+    // Drop the cached database handle so the next request creates a fresh pool.
+    holder.__keptDb = undefined;
+  });
+}
+
 async function open(): Promise<Database> {
   if (useAmplifyPostgres()) {
     const connector = createDatabaseConnector();
     const pool = new Pool(await connector.pgConfig());
+    attachPoolLifecycle(pool, "amplify");
     await pool.query("select 1");
     return wrapPgPool(pool);
   }
 
   if (process.env.DATABASE_URL?.trim()) {
     const pool = new Pool({ connectionString: process.env.DATABASE_URL.trim() });
+    attachPoolLifecycle(pool, "url");
+    await pool.query("select 1");
     await pool.query(SCHEMA);
     return wrapPgPool(pool);
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "PostgreSQL is not configured for production. Set Amplify database variables or DATABASE_URL; refusing to fall back to a temporary database.",
+    );
   }
 
   const { PGlite } = await import("@electric-sql/pglite");

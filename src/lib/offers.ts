@@ -167,7 +167,11 @@ export async function announceOffer(input: {
 export async function endOffer(shopId: string, id: string, now: number): Promise<boolean> {
   const pg = await db();
   const res = await pg.query<{ id: string }>(
-    "update offers set ends_ms = $3 where id = $1 and shop_id = $2 and ends_ms > $3 returning id",
+    `update offers
+        set starts_ms = least(starts_ms, $3 - 1),
+            ends_ms = $3
+      where id = $1 and shop_id = $2 and ends_ms > $3
+      returning id`,
     [id, shopId, now],
   );
   return Boolean(res.rows[0]);

@@ -111,6 +111,7 @@ function normaliseShop(row: Shop): Shop {
     happy_hour: row.happy_hour ?? null,
     webhook_url: row.webhook_url ?? null,
     webhook_secret: row.webhook_secret ?? null,
+    created_ms: Number(row.created_ms ?? 0),
   };
 }
 
@@ -142,11 +143,17 @@ export function isHappyHourNow(
     const hour = hourRaw === 24 ? 0 : hourRaw;
     const day = WEEKDAY_INDEX[weekday];
     if (day === undefined || Number.isNaN(hour)) return false;
-    if (!schedule.days.includes(day)) return false;
     if (schedule.startHour < schedule.endHour) {
-      return hour >= schedule.startHour && hour < schedule.endHour;
+      return schedule.days.includes(day) && hour >= schedule.startHour && hour < schedule.endHour;
     }
-    return hour >= schedule.startHour || hour < schedule.endHour;
+    if (schedule.startHour > schedule.endHour) {
+      const yesterday = (day + 6) % 7;
+      return (
+        (schedule.days.includes(day) && hour >= schedule.startHour) ||
+        (schedule.days.includes(yesterday) && hour < schedule.endHour)
+      );
+    }
+    return false;
   } catch {
     return false;
   }
@@ -197,6 +204,20 @@ export async function insertLocation(
   );
   const created = await pg.query<ShopLocation>("select * from locations where shop_id = $1 and name = $2", [shopId, input.name]);
   return created.rows[0];
+}
+
+export async function resolveShopLocationId(
+  shopId: string,
+  locationId: string | null | undefined,
+): Promise<string | null> {
+  const id = locationId?.trim();
+  if (!id) return null;
+  const pg = await db();
+  const res = await pg.query<{ id: string }>(
+    "select id from locations where id = $1 and shop_id = $2",
+    [id, shopId],
+  );
+  return res.rows[0]?.id ?? null;
 }
 
 export async function deleteLocation(shopId: string, id: string) {
@@ -394,7 +415,7 @@ export async function syncShopToCards(shop: Shop, locations: ShopLocation[]): Pr
 
       const content = settingsOnCard(row.card_type, row.content, shop, locations);
       await tx.query(
-        "update cards set content = $2::jsonb, version = version + 1, updated_ms = $3 where serial = $1 and shop_id = $4",
+        "update cards set content = $2::jsonb, version = version + 1, updated_ms = $3, silent_update = false where serial = $1 and shop_id = $4",
         [serial, JSON.stringify(content), Date.now(), shop.id],
       );
       await tx.query("delete from rendered where serial = $1", [serial]);
@@ -558,6 +579,151 @@ export type CustomerRow = {
   referrals: number;
 };
 
+/** Count matching customer cards in a shop. */
+export async function countCustomers(shopId: string, search = ""): Promise<number> {
+  const pg = await db();
+  const term = search.trim();
+  const res = await pg.query<{ n: number }>(
+    `select count(*)::int as n
+       from cards
+      where shop_id = $1
+        and (
+          $2 = ''
+          or member_code ilike '%' || $2 || '%'
+          or content->>'memberName' ilike '%' || $2 || '%'
+        )`,
+    [shopId, term],
+  );
+  return Number(res.rows[0]?.n ?? 0);
+}
+
+export type CustomerExportRow = {
+  serial: string;
+  memberCode: string;
+  memberName: string;
+  kind: CardKind;
+  balanceCents: number | null;
+  visitsLeft: number | null;
+  points: number | null;
+  stamps: number;
+  needed: number;
+  referrals: number;
+  createdMs: number;
+  lastStampMs: number;
+  birthdayMonth: number | null;
+  birthdayDay: number | null;
+  reviewCount: number;
+  lastReviewRating: number | null;
+  lastReviewComment: string | null;
+  lastReviewMs: number | null;
+  lastReviewGoogleClickedMs: number | null;
+  messageCount: number;
+  lastMessageMs: number | null;
+  lastMessageKind: string | null;
+  lastMessageText: string | null;
+};
+
+/**
+ * Fetch one keyset page of complete customer export rows (including birthday,
+ * reviews, and messages) with no upper row limit across pages.
+ */
+export async function listCustomerExportBatch(
+  shopId: string,
+  options?: {
+    search?: string;
+    afterCreatedMs?: number | null;
+    afterSerial?: string | null;
+    batchSize?: number;
+  },
+): Promise<CustomerExportRow[]> {
+  const pg = await db();
+  const term = options?.search?.trim() ?? "";
+  const afterCreatedMs = options?.afterCreatedMs ?? null;
+  const afterSerial = options?.afterSerial ?? null;
+  const batchSize = Math.max(1, Math.min(options?.batchSize ?? 500, 1000));
+
+  const res = await pg.query<CustomerExportRow>(
+    `with page as (
+       select serial,
+              member_code as "memberCode",
+              content->>'memberName' as "memberName",
+              case
+                when card_type in ('stamps', 'spin', 'points', 'levels', 'prepaid', 'membership', 'pack', 'coupon')
+                then card_type
+                else 'stamps'
+              end as kind,
+              (content->>'balanceCents')::int as "balanceCents",
+              (content->>'visitsLeft')::int as "visitsLeft",
+              (content->>'stamps')::int as stamps,
+              (content->>'stampsNeeded')::int as needed,
+              (content->>'points')::int as points,
+              coalesce(created_ms, updated_ms) as "createdMs",
+              last_stamp_ms as "lastStampMs",
+              birthday_month as "birthdayMonth",
+              birthday_day as "birthdayDay"
+         from cards
+        where shop_id = $1
+          and (
+            $2 = ''
+            or member_code ilike '%' || $2 || '%'
+            or content->>'memberName' ilike '%' || $2 || '%'
+          )
+          and (
+            $3::double precision is null
+            or coalesce(created_ms, updated_ms) < $3::double precision
+            or (coalesce(created_ms, updated_ms) = $3::double precision and serial < $4::text)
+          )
+        order by coalesce(created_ms, updated_ms) desc, serial desc
+        limit $5
+     )
+     select p.*,
+            (select count(*)::int from referrals r
+              where r.referrer_serial = p.serial and r.status = 'rewarded') as referrals,
+            coalesce(rv_agg."reviewCount", 0) as "reviewCount",
+            rv_last."lastReviewRating" as "lastReviewRating",
+            rv_last."lastReviewComment" as "lastReviewComment",
+            rv_agg."lastReviewMs" as "lastReviewMs",
+            rv_last."lastReviewGoogleClickedMs" as "lastReviewGoogleClickedMs",
+            coalesce(ms_agg."messageCount", 0) as "messageCount",
+            ms_agg."lastMessageMs" as "lastMessageMs",
+            ms_last."lastMessageKind" as "lastMessageKind",
+            ms_last."lastMessageText" as "lastMessageText"
+       from page p
+       left join lateral (
+         select count(*)::int as "reviewCount",
+                max(created_ms) as "lastReviewMs"
+           from reviews rv
+          where rv.card_serial = p.serial
+       ) rv_agg on true
+       left join lateral (
+         select rv.rating as "lastReviewRating",
+                rv.comment as "lastReviewComment",
+                rv.google_clicked_ms as "lastReviewGoogleClickedMs"
+           from reviews rv
+          where rv.card_serial = p.serial
+          order by rv.created_ms desc, rv.id desc
+          limit 1
+       ) rv_last on true
+       left join lateral (
+         select count(*)::int as "messageCount",
+                max(sent_ms) as "lastMessageMs"
+           from message_sends ms
+          where ms.serial = p.serial
+       ) ms_agg on true
+       left join lateral (
+         select ms.kind as "lastMessageKind",
+                ms.text as "lastMessageText"
+           from message_sends ms
+          where ms.serial = p.serial
+          order by ms.sent_ms desc, ms.id desc
+          limit 1
+       ) ms_last on true
+      order by p."createdMs" desc, p.serial desc`,
+    [shopId, term, afterCreatedMs, afterSerial, batchSize],
+  );
+  return res.rows;
+}
+
 /** Every card in one shop, newest first. Search matches the name or the code. */
 export async function listCustomers(shopId: string, search = "", limit = 100): Promise<CustomerRow[]> {
   const pg = await db();
@@ -597,7 +763,15 @@ export async function listCustomers(shopId: string, search = "", limit = 100): P
       limit $3`,
     [shopId, term, limit],
   );
-  return res.rows;
+  return res.rows.map((row) => ({
+    ...row,
+    validUntilMs:
+      row.validUntilMs !== null && row.validUntilMs !== undefined
+        ? Number(row.validUntilMs)
+        : null,
+    createdMs: Number(row.createdMs ?? 0),
+    lastStampMs: Number(row.lastStampMs ?? 0),
+  }));
 }
 
 export async function createShop(input: ReturnType<typeof demoShopInput>): Promise<Shop> {

@@ -30,9 +30,18 @@ import {
   usePackVisit,
 } from "./repo";
 import { centsFromText, money, membershipPlan, packPlan } from "./cards/wallet";
-import { findCardByMemberCode, isDoubleStampsActive, normaliseMemberCode, syncShopToCards, type ShopLocation } from "./shops";
+import { retryAfterFor, take } from "./rate-limit";
+import {
+  findCardByMemberCode,
+  isDoubleStampsActive,
+  normaliseMemberCode,
+  resolveShopLocationId,
+  syncShopToCards,
+  type ShopLocation,
+} from "./shops";
 import type { Shop } from "./shops";
 import { emitShopWebhook } from "./webhooks";
+import { isCardOptedIn } from "./marketing-consent";
 import { pushPassUpdate, type PushReport } from "./wallet/push";
 import { PREPAID_OFF_MESSAGE, prepaidEnabled } from "./cards/prepaid-switch";
 
@@ -94,17 +103,20 @@ export async function stampByCode(input: {
   const memberCode = normaliseMemberCode(input.memberCode);
   if (memberCode.length < 4) return fail("Enter the member code from the card.");
 
+  const locationId = await resolveShopLocationId(input.session.shop.id, input.locationId);
+  const resolvedInput = { ...input, locationId };
+
   const card = await findCardByMemberCode(input.session.shop.id, memberCode);
   if (!card) return fail(`No card ${memberCode} in this shop.`);
 
   if (card.card_type === "coupon") {
-    return useCouponAtCounter({ ...input, card });
+    return useCouponAtCounter({ ...resolvedInput, card });
   }
   if (card.card_type === "points") {
-    return addPointsAtCounter({ ...input, card });
+    return addPointsAtCounter({ ...resolvedInput, card });
   }
   if (card.card_type === "membership" || card.card_type === "pack") {
-    return useWalletVisit({ ...input, card });
+    return useWalletVisit({ ...resolvedInput, card });
   }
   if (card.card_type === "prepaid") {
     return { ...fail("Open this card, then top up or charge it."), member: view(card, false) };
@@ -185,7 +197,7 @@ export async function stampByCode(input: {
           code: input.code.replace(/\D/g, ""),
           now,
           snapshot,
-          locationId: input.locationId,
+          locationId,
         },
         tx,
       );
@@ -212,7 +224,10 @@ export async function stampByCode(input: {
   const totalNow = Math.max(1, updated.content.stampsNeeded);
   const halfway = Math.ceil(totalNow / 2);
   if (input.session.shop.halfway_gift && totalNow >= 4 && updated.content.stamps === halfway) {
-    const gifted = await addBonusStamp(updated.serial, "Halfway there. One gift stamp is on us.", Date.now());
+    const optedIn = await isCardOptedIn(updated.serial);
+    const gifted = optedIn
+      ? await addBonusStamp(updated.serial, "Halfway there. One gift stamp is on us.", Date.now())
+      : await addBonusStamp(updated.serial, updated.content.note, Date.now(), { setMessage: false });
     if (gifted) {
       updated = gifted;
       gift = true;
@@ -256,7 +271,7 @@ export async function stampByCode(input: {
     updated.serial,
   );
 
-  emitShopWebhook(input.session.shop, "visit.stamped", {
+  await emitShopWebhook(input.session.shop, "visit.stamped", {
     serial: updated.serial,
     memberCode,
     memberName: updated.content.memberName,
@@ -312,9 +327,85 @@ function cardFromScan(raw: string): { serial: string; token: string } | null {
 }
 
 /**
+ * A card serial is the shop slug, a dash, then 12 hex characters. The demo
+ * card is "marlow-demo", so it does not match and keeps using its card link.
+ */
+const WALLET_SERIAL = /^[a-z0-9][a-z0-9-]{0,60}-[0-9a-f]{12}$/;
+
+/** Failed wallet-serial scans allowed per staff member in one window. */
+export const SERIAL_SCAN_FAIL_LIMIT = 10;
+export const SERIAL_SCAN_FAIL_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * The bare serial inside a wallet QR, or null. Wallet apps may show the text
+ * in capitals, so the value is lower-cased first. Anything with a path, a
+ * query or a scheme is left to the card-link parser.
+ */
+function walletSerialFromScan(raw: string): string | null {
+  const value = raw.trim().toLowerCase();
+  return WALLET_SERIAL.test(value) ? value : null;
+}
+
+async function serialScanRetryAfter(staffId: string, now: number): Promise<number> {
+  return retryAfterFor("counter-serial-scan:" + staffId, SERIAL_SCAN_FAIL_LIMIT, now);
+}
+
+async function noteSerialScanFailure(staffId: string, now: number): Promise<void> {
+  await take("counter-serial-scan:" + staffId, SERIAL_SCAN_FAIL_LIMIT, SERIAL_SCAN_FAIL_WINDOW_MS, now);
+}
+
+/**
+ * Staff scans the QR on a customer's Apple or Google Wallet card. That QR
+ * holds only the serial, which is not secret, so this path needs a signed-in
+ * staff member and only finds cards in their own shop. Failed tries are
+ * limited per staff member. The visit then runs through the same guards as a
+ * card-link scan.
+ */
+async function stampByWalletSerial(input: {
+  session: StaffSession;
+  serial: string;
+  baseUrl: string;
+  locationId?: string | null;
+}): Promise<CounterState> {
+  const staffId = input.session.staff.id;
+  const now = Date.now();
+  const retry = await serialScanRetryAfter(staffId, now);
+  if (retry > 0) {
+    const minutes = Math.max(1, Math.ceil(retry / 60));
+    return fail(
+      "Too many scans didn't match a card. Try again in " +
+        minutes +
+        (minutes === 1 ? " minute" : " minutes") +
+        ", or type both codes.",
+    );
+  }
+
+  const card = await getCard(input.serial);
+  if (!card || card.shop_id !== input.session.shop.id) {
+    await noteSerialScanFailure(staffId, now);
+    return fail("We can't find that card at this shop. Check it's the right card.");
+  }
+  if (!card.code_secret) return fail("This card has no code secret. Rebuild the card.");
+
+  const code = codeFor(card.code_secret, card.serial, codeStep(Date.now()));
+  return stampByCode({
+    session: input.session,
+    memberCode: card.member_code ?? card.content.memberCode,
+    code,
+    baseUrl: input.baseUrl,
+    locationId: input.locationId,
+  });
+}
+
+/**
  * Staff scans the QR on the customer's card page. The card token proves the
  * card, and the shop check keeps one shop out of another shop's cards. The
  * visit then runs through the normal code and time-window guards.
+ *
+ * A wallet QR holds only the card serial, so a bare serial is also accepted
+ * here, for a card in the staff member's own shop. Only signed-in staff reach
+ * this function: the counter action and the counter scan route both check the
+ * session first.
  */
 export async function stampByScan(input: {
   session: StaffSession;
@@ -323,11 +414,15 @@ export async function stampByScan(input: {
   locationId?: string | null;
 }): Promise<CounterState> {
   const parsed = cardFromScan(input.scan);
-  if (!parsed) return fail("That QR code is not a card link.");
+  if (!parsed) {
+    const serial = walletSerialFromScan(input.scan);
+    if (serial) return stampByWalletSerial({ ...input, serial });
+    return fail("That QR code isn't a loyalty card. Ask the customer to open their card.");
+  }
 
   const card = await getCard(parsed.serial);
   if (!card || card.shop_id !== input.session.shop.id || card.code_token !== parsed.token) {
-    return fail("That card is not in this shop.");
+    return fail("We can't find that card at this shop. Check it's the right card.");
   }
   if (!card.code_secret) return fail("This card has no code secret. Rebuild the card.");
 
@@ -432,7 +527,8 @@ export async function undoStamp(input: {
                 last_step = $4,
                 last_stamp_ms = $5,
                 version = version + 1,
-                updated_ms = $6
+                updated_ms = $6,
+                silent_update = false
           where serial = $1 and shop_id = $7
           returning *`,
         [
@@ -463,7 +559,7 @@ export async function undoStamp(input: {
   if (!restored) return fail(problem || "Could not undo this visit.");
 
   const pass = await renderPass(restored.serial, input.baseUrl);
-  const report = pass ? await pushPassUpdate(restored.serial, pass.passTypeId) : null;
+  const report = pass ? await pushPassUpdate(restored.serial, pass.passTypeId, { notify: false }) : null;
   await logEvent(
     "undo",
     `${input.session.staff.name} undid a visit for ${restored.content.memberName}`,
@@ -710,7 +806,7 @@ async function addPointsAtCounter(input: {
     latest.serial,
   );
 
-  emitShopWebhook(input.session.shop, "visit.stamped", {
+  await emitShopWebhook(input.session.shop, "visit.stamped", {
     serial: latest.serial,
     memberCode: input.memberCode,
     memberName: latest.content.memberName,
@@ -718,7 +814,7 @@ async function addPointsAtCounter(input: {
     points: earned,
     pointsNeeded: target,
     visits: latest.visits,
-    doubled: input.session.shop.double_stamps,
+    doubled: multiplier > 1,
   });
 
   const note =
@@ -792,7 +888,7 @@ async function redeemPointsReward(input: {
     updated.serial,
   );
 
-  emitShopWebhook(input.session.shop, "reward.redeemed", {
+  await emitShopWebhook(input.session.shop, "reward.redeemed", {
     serial: updated.serial,
     memberCode: updated.member_code ?? updated.content.memberCode,
     memberName: updated.content.memberName,
@@ -975,41 +1071,87 @@ export async function runWalletAction(input: {
   intent: WalletIntent;
   amountText: string;
   baseUrl: string;
+  requestKey?: string;
 }): Promise<CounterState> {
   const card = await getCard(input.serial);
   if (!card || card.shop_id !== input.session.shop.id) return fail("Card not found in this shop.");
 
-  const now = Date.now();
-  let updated: CardRow | null = null;
-  let note = "";
+  const rawKey = input.requestKey?.trim() ?? "";
+  const requestKey =
+    rawKey.length >= 8 && rawKey.length <= 120
+      ? `${input.session.shop.id}:${input.serial}:${input.intent}:${rawKey}`
+      : "";
 
-  if (input.intent === "usevisit") {
-    const membership = card.card_type === "membership";
-    const pack = card.card_type === "pack";
-    if (!membership && !pack) return { ...fail("This card has no visits to use."), member: view(card, false) };
-    const end = membership ? card.content.periodEndMs ?? 0 : card.content.packEndMs ?? 0;
-    if (end <= now) {
-      return {
-        ...fail(membership ? "Start the membership below." : "Sell a new pack below."),
-        member: view(card, false),
-      };
+  const now = Date.now();
+  const pg = await db();
+
+  type WalletTxResult =
+    | { kind: "ok"; card: CardRow; note: string }
+    | { kind: "replay"; state: CounterState }
+    | { kind: "err"; error: string; freshCard?: CardRow };
+
+  const txOutcome = await pg.transaction(async (tx): Promise<WalletTxResult> => {
+    if (requestKey) {
+      const claim = await tx.query<{ request_key: string }>(
+        `insert into wallet_requests (request_key, shop_id, card_serial, intent, created_ms)
+         values ($1, $2, $3, $4, $5)
+         on conflict (request_key) do nothing
+         returning request_key`,
+        [requestKey, input.session.shop.id, card.serial, input.intent, now],
+      );
+      if (claim.rows.length === 0) {
+        const existing = await tx.query<{ response: CounterState | null }>(
+          "select response from wallet_requests where request_key = $1",
+          [requestKey],
+        );
+        const saved = existing.rows[0]?.response;
+        if (saved) return { kind: "replay", state: saved };
+        return { kind: "err", error: "This action is already being processed." };
+      }
     }
-    if ((card.content.visitsLeft ?? 0) <= 0) {
-      return {
-        ...fail(membership ? "No visits left. Renew below." : "No visits left. Sell a new pack below."),
-        member: view(card, false),
-      };
+
+    // Serialize concurrent taps against this shop & card inside the transaction.
+    await tx.query("select id from shops where id = $1 for update", [input.session.shop.id]);
+    const latestRes = await tx.query<CardRow>("select * from cards where serial = $1 for update", [card.serial]);
+    const current = latestRes.rows[0];
+    if (!current || current.shop_id !== input.session.shop.id) {
+      return { kind: "err", error: "Card not found in this shop." };
     }
-    const pg = await db();
-    const outcome = await pg.transaction(async (tx): Promise<VisitWrite> => {
-      await tx.query("select id from shops where id = $1 for update", [input.session.shop.id]);
+
+    let updated: CardRow | null = null;
+    let note = "";
+
+    if (input.intent === "usevisit") {
       const gate = await visitGate(input.session.shop.id, tx);
-      if (!gate.ok) return { ok: false, paused: gate.error };
+      if (!gate.ok) return { kind: "err", error: gate.error, freshCard: current };
+
+      const membership = current.card_type === "membership";
+      const pack = current.card_type === "pack";
+      if (!membership && !pack) {
+        return { kind: "err", error: "This card has no visits to use.", freshCard: current };
+      }
+      const end = membership ? current.content.periodEndMs ?? 0 : current.content.packEndMs ?? 0;
+      if (end <= now) {
+        return {
+          kind: "err",
+          error: membership ? "Start the membership below." : "Sell a new pack below.",
+          freshCard: current,
+        };
+      }
+      if ((current.content.visitsLeft ?? 0) <= 0) {
+        return {
+          kind: "err",
+          error: membership ? "No visits left. Renew below." : "No visits left. Sell a new pack below.",
+          freshCard: current,
+        };
+      }
 
       const used = membership
-        ? await useMembershipVisit(card.serial, 0, now, 0, tx)
-        : await usePackVisit(card.serial, 0, now, 0, tx);
-      if (!used) return { ok: false, paused: null };
+        ? await useMembershipVisit(current.serial, 0, now, 0, tx)
+        : await usePackVisit(current.serial, 0, now, 0, tx);
+      if (!used) {
+        return { kind: "err", error: "Could not use this visit.", freshCard: current };
+      }
       await recordStamp(
         {
           shopId: input.session.shop.id,
@@ -1021,40 +1163,51 @@ export async function runWalletAction(input: {
         },
         tx,
       );
-      return { ok: true, card: used };
-    });
-    if (!outcome.ok) {
-      return { ...fail(outcome.paused ?? "Could not use this visit."), member: view(card, false) };
-    }
-    updated = outcome.card;
-    note = `One visit used. ${updated.content.visitsLeft ?? 0} left.`;
-  } else if (input.intent === "topup") {
-    if (!prepaidEnabled()) return { ...fail(PREPAID_OFF_MESSAGE), member: view(card, false) };
-    if (card.card_type !== "prepaid") return { ...fail("This card is not a prepaid card."), member: view(card, false) };
-    const amount = centsFromText(input.amountText);
-    if (amount === null || amount < 100 || amount > 50_000) {
-      return { ...fail(`Top up between ${money(100)} and ${money(50_000)}.`), member: view(card, false) };
-    }
-    const percent = Math.max(0, Math.min(50, card.content.bonusPercent ?? 0));
-    const bonus = Math.round((amount * percent) / 100);
-    updated = await topUpCard(card.serial, amount, bonus, now);
-    note = `Topped up ${money(amount)}${bonus > 0 ? ` + ${money(bonus)} bonus` : ""}. New balance ${money(
-      (card.content.balanceCents ?? 0) + amount + bonus,
-    )}.`;
-  } else if (input.intent === "charge") {
-    if (card.card_type !== "prepaid") return { ...fail("This card is not a prepaid card."), member: view(card, false) };
-    const amount = centsFromText(input.amountText);
-    if (amount === null || amount < 1) return { ...fail("Enter the amount to charge."), member: view(card, false) };
-    const balance = card.content.balanceCents ?? 0;
-    if (amount > balance) return { ...fail(`The balance is ${money(balance)}.`), member: view(card, false) };
-    const pg = await db();
-    const outcome = await pg.transaction(async (tx): Promise<VisitWrite> => {
-      await tx.query("select id from shops where id = $1 for update", [input.session.shop.id]);
+      updated = used;
+      note = `One visit used. ${updated.content.visitsLeft ?? 0} left.`;
+    } else if (input.intent === "topup") {
+      if (!prepaidEnabled()) {
+        return { kind: "err", error: PREPAID_OFF_MESSAGE, freshCard: current };
+      }
+      if (current.card_type !== "prepaid") {
+        return { kind: "err", error: "This card is not a prepaid card.", freshCard: current };
+      }
+      const amount = centsFromText(input.amountText);
+      if (amount === null || amount < 100 || amount > 50_000) {
+        return {
+          kind: "err",
+          error: `Top up between ${money(100)} and ${money(50_000)}.`,
+          freshCard: current,
+        };
+      }
+      const percent = Math.max(0, Math.min(50, current.content.bonusPercent ?? 0));
+      const bonus = Math.round((amount * percent) / 100);
+      updated = await topUpCard(current.serial, amount, bonus, now, tx);
+      if (!updated) {
+        return { kind: "err", error: "Could not save this top-up.", freshCard: current };
+      }
+      note = `Topped up ${money(amount)}${bonus > 0 ? ` + ${money(bonus)} bonus` : ""}. New balance ${money(
+        updated.content.balanceCents ?? 0,
+      )}.`;
+    } else if (input.intent === "charge") {
+      if (current.card_type !== "prepaid") {
+        return { kind: "err", error: "This card is not a prepaid card.", freshCard: current };
+      }
+      const amount = centsFromText(input.amountText);
+      if (amount === null || amount < 1) {
+        return { kind: "err", error: "Enter the amount to charge.", freshCard: current };
+      }
+      const balance = current.content.balanceCents ?? 0;
+      if (amount > balance) {
+        return { kind: "err", error: `The balance is ${money(balance)}.`, freshCard: current };
+      }
       const gate = await visitGate(input.session.shop.id, tx);
-      if (!gate.ok) return { ok: false, paused: gate.error };
+      if (!gate.ok) return { kind: "err", error: gate.error, freshCard: current };
 
-      const charged = await chargePrepaidCard(card.serial, amount, now, tx);
-      if (!charged) return { ok: false, paused: null };
+      const charged = await chargePrepaidCard(current.serial, amount, now, tx);
+      if (!charged) {
+        return { kind: "err", error: "Could not charge the balance.", freshCard: current };
+      }
       await recordStamp(
         {
           shopId: input.session.shop.id,
@@ -1066,83 +1219,92 @@ export async function runWalletAction(input: {
         },
         tx,
       );
-      return { ok: true, card: charged };
-    });
-    if (!outcome.ok) {
-      return { ...fail(outcome.paused ?? "Could not charge the balance."), member: view(card, false) };
-    }
-    updated = outcome.card;
-    note = `Charged ${money(amount)}. ${money(updated.content.balanceCents ?? 0)} left.`;
-  } else if (input.intent === "renew") {
-    if (card.card_type !== "membership") return { ...fail("This card is not a membership."), member: view(card, false) };
-    const plan = membershipPlan(input.session.shop);
-    const pg = await db();
-    try {
-      updated = await pg.transaction(async (tx) => {
-        const started = await activateMembership(
-          card.serial,
-          plan.visitsPerPeriod,
-          plan.days,
-          plan.priceCents,
-          plan.period,
+      updated = charged;
+      note = `Charged ${money(amount)}. ${money(updated.content.balanceCents ?? 0)} left.`;
+    } else if (input.intent === "renew") {
+      if (current.card_type !== "membership") {
+        return { kind: "err", error: "This card is not a membership.", freshCard: current };
+      }
+      const plan = membershipPlan(input.session.shop);
+      const started = await activateMembership(
+        current.serial,
+        plan.visitsPerPeriod,
+        plan.days,
+        plan.priceCents,
+        plan.period,
+        now,
+        tx,
+      );
+      if (!started) {
+        return { kind: "err", error: "Could not start the membership.", freshCard: current };
+      }
+      await recordRedemption(
+        {
+          shopId: input.session.shop.id,
+          serial: started.serial,
+          reward: current.content.membershipName ?? current.content.reward,
+          stamps: 0,
+          staffId: input.session.staff.id,
           now,
-          tx,
-        );
-        if (!started) return null;
-        await recordRedemption(
-          {
-            shopId: input.session.shop.id,
-            serial: started.serial,
-            reward: card.content.membershipName ?? card.content.reward,
-            stamps: 0,
-            staffId: input.session.staff.id,
-            now,
-            detail: { kind: "membership", priceCents: plan.priceCents, visits: plan.visitsPerPeriod },
-          },
-          tx,
-        );
-        return started;
-      });
-    } catch {
-      updated = null;
+          detail: { kind: "membership", priceCents: plan.priceCents, visits: plan.visitsPerPeriod },
+        },
+        tx,
+      );
+      updated = started;
+      note = `Membership ${current.content.periodEndMs && current.content.periodEndMs > now ? "renewed" : "started"}. ${updated.content.visitsLeft ?? plan.visitsPerPeriod} visits left.`;
+    } else {
+      if (current.card_type !== "pack") {
+        return { kind: "err", error: "This card is not a visit pack.", freshCard: current };
+      }
+      const plan = packPlan(input.session.shop);
+      const sold = await sellPack(current.serial, plan.visits, plan.validDays, plan.priceCents, now, tx);
+      if (!sold) {
+        return { kind: "err", error: "Could not sell the pack.", freshCard: current };
+      }
+      await recordRedemption(
+        {
+          shopId: input.session.shop.id,
+          serial: sold.serial,
+          reward: current.content.packName ?? current.content.reward,
+          stamps: 0,
+          staffId: input.session.staff.id,
+          now,
+          detail: { kind: "pack", priceCents: plan.priceCents, visits: plan.visits },
+        },
+        tx,
+      );
+      updated = sold;
+      note = `Pack sold. ${plan.visits} visits, valid ${plan.validDays} days.`;
     }
-    if (!updated) return { ...fail("Could not start the membership."), member: view(card, false) };
-    note = `Membership ${card.content.periodEndMs && card.content.periodEndMs > now ? "renewed" : "started"}. ${updated.content.visitsLeft ?? plan.visitsPerPeriod} visits left.`;
-  } else {
-    if (card.card_type !== "pack") return { ...fail("This card is not a visit pack."), member: view(card, false) };
-    const plan = packPlan(input.session.shop);
-    const pg = await db();
-    try {
-      updated = await pg.transaction(async (tx) => {
-        const sold = await sellPack(card.serial, plan.visits, plan.validDays, plan.priceCents, now, tx);
-        if (!sold) return null;
-        await recordRedemption(
-          {
-            shopId: input.session.shop.id,
-            serial: sold.serial,
-            reward: card.content.packName ?? card.content.reward,
-            stamps: 0,
-            staffId: input.session.staff.id,
-            now,
-            detail: { kind: "pack", priceCents: plan.priceCents, visits: plan.visits },
-          },
-          tx,
-        );
-        return sold;
-      });
-    } catch {
-      updated = null;
+
+    const resultState = done(updated, note, "");
+    if (requestKey) {
+      await tx.query(
+        "update wallet_requests set response = $2::jsonb where request_key = $1",
+        [requestKey, JSON.stringify(resultState)],
+      );
+      if (Math.random() < 0.02) {
+        await tx.query("delete from wallet_requests where created_ms < $1", [now - 7 * 86_400_000]);
+      }
     }
-    if (!updated) return { ...fail("Could not sell the pack."), member: view(card, false) };
-    note = `Pack sold. ${plan.visits} visits, valid ${plan.validDays} days.`;
+    return { kind: "ok", card: updated, note };
+  });
+
+  if (txOutcome.kind === "replay") {
+    return txOutcome.state;
+  }
+  if (txOutcome.kind === "err") {
+    return {
+      ...fail(txOutcome.error),
+      ...(txOutcome.freshCard ? { member: view(txOutcome.freshCard, false) } : {}),
+    };
   }
 
-  if (!updated) return { ...fail("Could not save this change."), member: view(card, false) };
-
+  const updated = txOutcome.card;
   const pass = await renderPass(updated.serial, input.baseUrl);
   const report = pass ? await pushPassUpdate(updated.serial, pass.passTypeId) : null;
-  await logEvent(input.intent, `${input.session.staff.name}: ${note}`, updated.serial);
-  return done(updated, note, pushLine(report));
+  await logEvent(input.intent, `${input.session.staff.name}: ${txOutcome.note}`, updated.serial);
+  return done(updated, txOutcome.note, pushLine(report));
 }
 
 export async function redeemReward(input: {
@@ -1212,7 +1374,7 @@ export async function redeemReward(input: {
       `${input.session.staff.name} handed over ${prize} to ${updated.content.memberName}`,
       updated.serial,
     );
-    emitShopWebhook(input.session.shop, "reward.redeemed", {
+    await emitShopWebhook(input.session.shop, "reward.redeemed", {
       serial: updated.serial,
       memberCode: updated.member_code ?? updated.content.memberCode,
       memberName: updated.content.memberName,
@@ -1280,7 +1442,7 @@ export async function redeemReward(input: {
     updated.serial,
   );
 
-  emitShopWebhook(input.session.shop, "reward.redeemed", {
+  await emitShopWebhook(input.session.shop, "reward.redeemed", {
     serial: updated.serial,
     memberCode: updated.member_code ?? updated.content.memberCode,
     memberName: updated.content.memberName,

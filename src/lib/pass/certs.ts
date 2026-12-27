@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import forge from "node-forge";
 import type { Certs } from "./sign";
@@ -11,11 +12,19 @@ export type Signer = {
   certs: Certs;
 };
 
-/** A deploy puts this on a persistent disk, so passes keep the same signer. */
-const CERT_DIR = path.resolve(process.env.CERTS_DIR || path.join(process.cwd(), ".certs"));
-const DEV_CA = path.join(CERT_DIR, "dev-ca.pem");
-const DEV_CERT = path.join(CERT_DIR, "dev-signer.pem");
-const DEV_KEY = path.join(CERT_DIR, "dev-signer-key.pem");
+/**
+ * Resolve dev certificate directory: use CERTS_DIR when configured,
+ * /tmp in production so read-only app folders are never written to,
+ * and ./.certs in local dev.
+ */
+function resolvedCertDir(): string {
+  const configured = process.env.CERTS_DIR?.trim();
+  if (configured) return path.resolve(configured);
+  if (process.env.NODE_ENV === "production") {
+    return path.join(os.tmpdir(), "kept-certs");
+  }
+  return path.resolve(path.join(process.cwd(), ".certs"));
+}
 
 let cached: Signer | null = null;
 
@@ -73,15 +82,20 @@ function makeLeaf(ca: forge.pki.Certificate, caKey: forge.pki.rsa.PrivateKey, co
  * they sign. Add your Pass Type ID certificate to get a real card.
  */
 export function ensureDevCerts(): Certs {
-  if (fs.existsSync(DEV_CA) && fs.existsSync(DEV_CERT) && fs.existsSync(DEV_KEY)) {
+  const dir = resolvedCertDir();
+  const caPath = path.join(dir, "dev-ca.pem");
+  const certPath = path.join(dir, "dev-signer.pem");
+  const keyPath = path.join(dir, "dev-signer-key.pem");
+
+  if (fs.existsSync(caPath) && fs.existsSync(certPath) && fs.existsSync(keyPath)) {
     return {
-      signerCertPem: fs.readFileSync(DEV_CERT, "utf8"),
-      signerKeyPem: fs.readFileSync(DEV_KEY, "utf8"),
-      wwdrPem: fs.readFileSync(DEV_CA, "utf8"),
+      signerCertPem: fs.readFileSync(certPath, "utf8"),
+      signerKeyPem: fs.readFileSync(keyPath, "utf8"),
+      wwdrPem: fs.readFileSync(caPath, "utf8"),
     };
   }
 
-  fs.mkdirSync(CERT_DIR, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true });
   const ca = makeCa();
   const leaf = makeLeaf(ca.cert, ca.keys.privateKey, "pass.com.kept.dev");
 
@@ -89,9 +103,9 @@ export function ensureDevCerts(): Certs {
   const certPem = forge.pki.certificateToPem(leaf.cert);
   const keyPem = forge.pki.privateKeyToPem(leaf.keys.privateKey);
 
-  fs.writeFileSync(DEV_CA, caPem, { mode: 0o600 });
-  fs.writeFileSync(DEV_CERT, certPem, { mode: 0o600 });
-  fs.writeFileSync(DEV_KEY, keyPem, { mode: 0o600 });
+  fs.writeFileSync(caPath, caPem, { mode: 0o600 });
+  fs.writeFileSync(certPath, certPem, { mode: 0o600 });
+  fs.writeFileSync(keyPath, keyPem, { mode: 0o600 });
 
   return { signerCertPem: certPem, signerKeyPem: keyPem, wwdrPem: caPem };
 }

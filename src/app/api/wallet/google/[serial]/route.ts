@@ -2,13 +2,14 @@ import { clientIpFrom, take } from "@/lib/rate-limit";
 import { DEMO_SERIAL, checkCardToken, getCard, logEvent } from "@/lib/repo";
 import { baseUrlFrom } from "@/lib/request";
 import { googleSaveUrl } from "@/lib/wallet/google";
+import { markGoogleCardSaved } from "@/lib/wallet/google-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, ctx: { params: Promise<{ serial: string }> }) {
   const { serial } = await ctx.params;
-  const verdict = take(`google-pass:${clientIpFrom(request.headers)}`, 60, 60_000);
+  const verdict = await take(`google-pass:${clientIpFrom(request.headers)}`, 60, 60_000);
   if (!verdict.ok) {
     return Response.json(
       { error: "too_many_requests" },
@@ -43,6 +44,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ serial: str
     );
   }
 
+  await markGoogleCardSaved(serial);
   await logEvent("google", `Google Wallet save link opened (logo ${result.logoUrl})`, serial);
   return Response.redirect(result.url, 302);
 }
