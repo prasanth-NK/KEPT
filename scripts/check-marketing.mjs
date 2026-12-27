@@ -42,11 +42,11 @@ async function marketing(cookie) {
   return json(await fetch(`${base}/api/counter/marketing`, { headers: { cookie } }));
 }
 
-async function join(name) {
+async function join(name, marketingOptIn = true) {
   const response = await fetch(`${base}/api/demo/join`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, marketingOptIn }),
   });
   return { status: response.status, body: await json(response) };
 }

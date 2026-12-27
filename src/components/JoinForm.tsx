@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { joinAction } from "@/app/join/actions";
 import { Alert } from "@/components/ui/Alert";
 import type { CardKind } from "@/lib/cards/kind";
 import type { JoinState } from "@/lib/forms";
+import { MARKETING_CONSENT } from "@/lib/marketing-consent-shared";
 
 const KIND_WORD: Record<CardKind, string> = {
   stamps: "card",
@@ -36,11 +38,13 @@ const MONTHS = [
 
 export default function JoinForm({
   slug,
+  shopName,
   refCode,
   source = "direct",
   kind = "stamps",
 }: {
   slug: string;
+  shopName: string;
   refCode?: string;
   source?: string;
   kind?: CardKind;
@@ -117,6 +121,27 @@ export default function JoinForm({
           </div>
         </div>
       )}
+
+      <div className="mt-4 rounded-[14px] border border-shopink/12 bg-wall/50 px-3.5 py-3">
+        <label className="flex cursor-pointer items-start gap-2.5 text-[12.5px] leading-relaxed text-shopink">
+          <input
+            type="checkbox"
+            name="marketingOptIn"
+            value="1"
+            defaultChecked={false}
+            className="mt-1 h-4 w-4 shrink-0 rounded border-shopink/30 accent-shopink"
+          />
+          <span>
+            {MARKETING_CONSENT.label(shopName)}{" "}
+            <Link
+              href="/privacy"
+              className="whitespace-nowrap text-[12px] text-quiet underline decoration-shopink/30 underline-offset-2 hover:text-shopink"
+            >
+              Privacy policy
+            </Link>
+          </span>
+        </label>
+      </div>
 
       {state.error ? (
         <Alert variant="error">

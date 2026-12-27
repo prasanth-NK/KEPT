@@ -352,6 +352,7 @@ export default async function JoinPage({
           <div className="mt-4 rounded-[24px] border border-[var(--kept-border)] bg-[var(--kept-bg)] p-5 shadow-[var(--kept-shadow-sm)]">
             <JoinForm
               slug={shop.slug}
+              shopName={shop.name}
               refCode={ref || undefined}
               source={source}
               kind={face.kind}

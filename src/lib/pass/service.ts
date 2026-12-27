@@ -84,6 +84,7 @@ export async function renderPass(serial: string, baseUrl: string): Promise<Rende
     authenticationToken: card.auth_token,
     supportEmail: supportEmail(),
     codeUrl: card.code_token ? `${baseUrl}/card/${card.serial}/${card.code_token}` : undefined,
+    silent: Boolean(card.silent_update),
   });
 
   const files: Record<string, Buffer> = {
